@@ -278,7 +278,6 @@
 <script>
   const DEFAULT_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbxuOKEiw-ljUHQoZFfGtklwZbzZd9Pyv_8PJVqMeR5YlPiqN0TA8csFoev5_9OBIge6yA/exec";
 
-  // Fallback NEVO-lijst voor direct offline/direct gebruik nog vóór de sheet geladen is
   const FALLBACK_NEVO = [
     { naam: "Griekse yoghurt", categorie: "Zuivel", kalium: 141, fosfaat: 135, natrium: 36, eiwitten: 9.0, bron: "NEVO (RIVM)" },
     { naam: "Halfvolle melk", categorie: "Zuivel", kalium: 150, fosfaat: 95, natrium: 43, eiwitten: 3.5, bron: "NEVO (RIVM)" },
@@ -297,6 +296,41 @@
   let entriesCache = [];
   let dailyTotalsCache = [];
   let editingRowNumber = null;
+
+  function cleanDateText(val) {
+    if (!val) return "";
+    const s = String(val).trim();
+    const isoMatch = s.match(/^(\d{4}-\d{2}-\d{2})/);
+    if (isoMatch) return isoMatch[1];
+    const withoutWeekday = s.replace(/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun|Ma|Di|Wo|Do|Vr|Za|Zo)\s+/i, "").trim();
+    const d = new Date(withoutWeekday);
+    if (!isNaN(d)) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+    return withoutWeekday.slice(0, 10);
+  }
+
+  function cleanTimeText(val) {
+    if (!val) return "";
+    const s = String(val).trim();
+    const match = s.match(/(\d{1,2}):(\d{2})/);
+    if (match) {
+      return match[1].padStart(2, "0") + ":" + match[2];
+    }
+    return "";
+  }
+
+  function shortChartLabel(dateStr) {
+    const clean = cleanDateText(dateStr);
+    const parts = clean.split("-");
+    if (parts.length === 3) {
+      return `${parts[2]}-${parts[1]}`; // DD-MM, bijv. 10-12
+    }
+    return clean.slice(0, 5);
+  }
 
   window.addEventListener("DOMContentLoaded", () => {
     const now = new Date();
@@ -426,19 +460,16 @@
     resultsList.innerHTML = "";
     resultsList.classList.remove("hidden");
 
-    // 1. Eerst direct zoeken in het Nederlandse NEVO-tabblad
     const nevoMatches = searchNevoMatches(term);
     nevoMatches.forEach(item => {
       resultsList.appendChild(buildResultLi(item.naam, item.kalium, item.fosfaat, item.natrium, item.eiwitten, item.bron || "NEVO (RIVM)", true));
     });
 
-    // Als er exact 1 NEVO-product overeenkomt, vul dat meteen in
     if (nevoMatches.length === 1) {
       const m = nevoMatches[0];
       selectProduct(m.naam, m.kalium, m.fosfaat, m.natrium, m.eiwitten, m.bron || "NEVO (RIVM)");
     }
 
-    // 2. Daarnaast op internet zoeken via Open Food Facts voor aanvullende merkproducten
     const loadingLi = document.createElement("li");
     loadingLi.innerHTML = `<small>Aanvullende producten zoeken via Open Food Facts...</small>`;
     resultsList.appendChild(loadingLi);
@@ -577,8 +608,8 @@
 
     const payload = {
       action: "add",
-      datum: document.getElementById("dateInput").value,
-      tijdstip: document.getElementById("timeInput").value,
+      datum: cleanDateText(document.getElementById("dateInput").value),
+      tijdstip: cleanTimeText(document.getElementById("timeInput").value),
       voedingsmiddel: foodName,
       hoeveelheid: parseFloat(document.getElementById("amount").value) || 0,
       kalium: parseFloat(document.getElementById("kalium").value) || 0,
@@ -620,7 +651,11 @@
     try {
       const data = await fetchWithTimeout(`${url}?action=init&t=${Date.now()}`, 8000);
       if (data && data.status === "success") {
-        entriesCache = data.entries || [];
+        entriesCache = (data.entries || []).map(e => ({
+          ...e,
+          datum: cleanDateText(e.datum),
+          tijdstip: cleanTimeText(e.tijdstip)
+        }));
         if (Array.isArray(data.nevo) && data.nevo.length > 0) {
           nevoDatabase = data.nevo;
         }
@@ -639,7 +674,7 @@
   function computeDailyTotals(entries) {
     const map = new Map();
     for (const e of entries) {
-      const d = e.datum || "Onbekend";
+      const d = cleanDateText(e.datum) || "Onbekend";
       if (!map.has(d)) {
         map.set(d, { datum: d, count: 0, kalium: 0, fosfaat: 0, natrium: 0, eiwitten: 0 });
       }
@@ -756,7 +791,7 @@
       const totalVal = Number(t[field]) || 0;
       const x = padLeft + idx * stepX + stepX / 2;
       const y = padTop + plotH - (totalVal / maxVal) * plotH;
-      return { x, y, totalVal, label: t.datum.slice(5) };
+      return { x, y, totalVal, label: shortChartLabel(t.datum) };
     });
 
     if (chartType === "line") {
@@ -817,8 +852,8 @@
       if (isEditing) {
         return `
           <tr data-row="${entry.rowNumber}">
-            <td><input type="date" id="edit-datum-${entry.rowNumber}" value="${escapeAttr(entry.datum)}"></td>
-            <td><input type="time" id="edit-tijd-${entry.rowNumber}" value="${escapeAttr(entry.tijdstip)}"></td>
+            <td><input type="date" id="edit-datum-${entry.rowNumber}" value="${escapeAttr(cleanDateText(entry.datum))}"></td>
+            <td><input type="time" id="edit-tijd-${entry.rowNumber}" value="${escapeAttr(cleanTimeText(entry.tijdstip))}"></td>
             <td><input type="text" id="edit-naam-${entry.rowNumber}" value="${escapeAttr(entry.voedingsmiddel)}"></td>
             <td class="num"><input type="number" id="edit-hoev-${entry.rowNumber}" value="${entry.hoeveelheid}" step="1"></td>
             <td class="num"><input type="number" id="edit-k-${entry.rowNumber}" value="${entry.kalium}" step="1"></td>
@@ -838,8 +873,8 @@
 
       return `
         <tr data-row="${entry.rowNumber}">
-          <td>${escapeHtml(entry.datum)}</td>
-          <td>${escapeHtml(entry.tijdstip)}</td>
+          <td>${escapeHtml(cleanDateText(entry.datum))}</td>
+          <td>${escapeHtml(cleanTimeText(entry.tijdstip))}</td>
           <td>${escapeHtml(entry.voedingsmiddel)}</td>
           <td class="num">${entry.hoeveelheid}</td>
           <td class="num">${entry.kalium}</td>
@@ -873,8 +908,8 @@
     const payload = {
       action: "update",
       rowNumber: rowNumber,
-      datum: document.getElementById(`edit-datum-${rowNumber}`).value,
-      tijdstip: document.getElementById(`edit-tijd-${rowNumber}`).value,
+      datum: cleanDateText(document.getElementById(`edit-datum-${rowNumber}`).value),
+      tijdstip: cleanTimeText(document.getElementById(`edit-tijd-${rowNumber}`).value),
       voedingsmiddel: document.getElementById(`edit-naam-${rowNumber}`).value.trim(),
       hoeveelheid: parseFloat(document.getElementById(`edit-hoev-${rowNumber}`).value) || 0,
       kalium: parseFloat(document.getElementById(`edit-k-${rowNumber}`).value) || 0,
