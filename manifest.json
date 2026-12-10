@@ -1,21 +1,9 @@
 {
-  "name": "L. Wagt OS",
-  "short_name": "Wagt OS",
+  "name": "Voedingswaarden Tracker (NEVO)",
+  "short_name": "Voeding NEVO",
   "start_url": "./index.html",
-  "display": "fullscreen",
-  "background_color": "#0f172a",
-  "theme_color": "#0f172a",
-  "orientation": "any",
-  "icons": [
-    {
-      "src": "icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png"
-    }
-  ]
+  "display": "standalone",
+  "background_color": "#f5f7f8",
+  "theme_color": "#006B5E",
+  "description": "Voedingswaarden tracker met NEVO-database voor Kalium, Fosfaat, Natrium en Eiwitten."
 }
