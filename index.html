@@ -1,1 +1,281 @@
 
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#006B5E">
+  <title>Voedingswaarden Tracker</title>
+  <link rel="manifest" href="./manifest.json">
+  <style>
+    :root {
+      --primary: #006B5E;
+      --primary-light: #e6f2f0;
+      --bg: #f5f7f8;
+      --card: #ffffff;
+      --text: #1f2933;
+      --muted: #616e7c;
+      --border: #d9e2ec;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; }
+    .container { max-width: 540px; margin: 0 auto; }
+    header { background: var(--primary); color: white; padding: 16px 20px; border-radius: 14px; margin-bottom: 14px; }
+    header h1 { margin: 0; font-size: 1.3rem; }
+    header p { margin: 4px 0 0; font-size: 0.85rem; opacity: 0.92; }
+    .card { background: var(--card); border-radius: 14px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 14px; }
+    label { display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 6px; color: var(--text); }
+    input { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 1rem; margin-bottom: 12px; background: #fff; color: var(--text); }
+    input:focus { outline: none; border-color: var(--primary); }
+    .row { display: flex; gap: 10px; }
+    .row > div { flex: 1; }
+    button { width: 100%; padding: 13px; border: none; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; background: var(--primary); color: white; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.secondary { background: var(--primary-light); color: var(--primary); margin-top: 6px; }
+    .results { list-style: none; padding: 0; margin: 8px 0 0; max-height: 240px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; }
+    .results li { padding: 12px; border-bottom: 1px solid var(--border); cursor: pointer; font-size: 0.95rem; }
+    .results li:last-child { border-bottom: none; }
+    .results li:active, .results li:hover { background: var(--primary-light); }
+    .results small { display: block; color: var(--muted); font-size: 0.8rem; margin-top: 2px; }
+    .nutrient-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 6px; }
+    .nutrient-box { background: var(--bg); padding: 10px; border-radius: 8px; }
+    .nutrient-box input { margin-bottom: 0; font-weight: 700; font-size: 1.05rem; }
+    .status { text-align: center; font-size: 0.95rem; margin-top: 12px; font-weight: 600; min-height: 22px; }
+    .hidden { display: none; }
+    details summary { cursor: pointer; font-size: 0.85rem; color: var(--muted); font-weight: 600; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>Voedingswaarden Tracker</h1>
+    <p>GitHub PWA &bull; Kalium, Fosfaat, Natrium &amp; Eiwitten</p>
+  </header>
+
+  <div class="card">
+    <details id="settingsBox">
+      <summary>Instellingen (Google Sheets koppeling)</summary>
+      <div style="margin-top: 12px;">
+        <label for="webhookUrl">Apps Script Web-app URL</label>
+        <input type="url" id="webhookUrl" placeholder="https://script.google.com/macros/s/.../exec">
+        <button type="button" class="secondary" onclick="saveSettings()">URL Opslaan</button>
+      </div>
+    </details>
+  </div>
+
+  <div class="card">
+    <label for="searchQuery">1. Zoek voedingsmiddel op internet</label>
+    <div class="row">
+      <div style="flex: 3;">
+        <input type="text" id="searchQuery" placeholder="Bijv. halfvolle melk, banaan, kip..." onkeydown="if(event.key==='Enter') searchFood()">
+      </div>
+      <div style="flex: 1;">
+        <button type="button" id="searchBtn" onclick="searchFood()">Zoek</button>
+      </div>
+    </div>
+    <ul id="searchResults" class="results hidden"></ul>
+  </div>
+
+  <div class="card">
+    <label for="foodName">2. Geselecteerd product &amp; hoeveelheid</label>
+    <input type="text" id="foodName" placeholder="Naam van het product">
+
+    <div class="row">
+      <div>
+        <label for="amount">Hoeveelheid (g/ml)</label>
+        <input type="number" id="amount" value="100" min="1" oninput="recalculate()">
+      </div>
+      <div>
+        <label for="dateInput">Datum</label>
+        <input type="date" id="dateInput">
+      </div>
+      <div>
+        <label for="timeInput">Tijdstip</label>
+        <input type="time" id="timeInput">
+      </div>
+    </div>
+
+    <label>Berekende waarden (aanpasbaar)</label>
+    <div class="nutrient-grid">
+      <div class="nutrient-box">
+        <label for="kalium">Kalium (mg)</label>
+        <input type="number" id="kalium" step="1" value="0">
+      </div>
+      <div class="nutrient-box">
+        <label for="fosfaat">Fosfaat (mg)</label>
+        <input type="number" id="fosfaat" step="1" value="0">
+      </div>
+      <div class="nutrient-box">
+        <label for="natrium">Natrium (mg)</label>
+        <input type="number" id="natrium" step="1" value="0">
+      </div>
+      <div class="nutrient-box">
+        <label for="eiwitten">Eiwitten (g)</label>
+        <input type="number" id="eiwitten" step="0.1" value="0">
+      </div>
+    </div>
+
+    <div style="margin-top: 12px;">
+      <label for="notes">Bron / Opmerking</label>
+      <input type="text" id="notes" placeholder="Bijv. Ontbijt">
+    </div>
+
+    <button type="button" id="saveBtn" onclick="saveToSheet()">Opslaan in Google Spreadsheet</button>
+    <div id="statusMsg" class="status"></div>
+  </div>
+</div>
+
+<script>
+  const DEFAULT_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbxuOKEiw-ljUHQoZFfGtklwZbzZd9Pyv_8PJVqMeR5YlPiqN0TA8csFoev5_9OBIge6yA/exec";
+  let basePer100 = { kalium: 0, fosfaat: 0, natrium: 0, eiwitten: 0 };
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const now = new Date();
+    document.getElementById('dateInput').value = now.toISOString().split('T')[0];
+    document.getElementById('timeInput').value = now.toTimeString().slice(0, 5);
+
+    const savedUrl = localStorage.getItem('gsheet_webhook_url') || DEFAULT_WEBHOOK_URL;
+    document.getElementById('webhookUrl').value = savedUrl;
+    if (!localStorage.getItem('gsheet_webhook_url')) {
+      localStorage.setItem('gsheet_webhook_url', DEFAULT_WEBHOOK_URL);
+    }
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+  });
+
+  function saveSettings() {
+    const url = document.getElementById('webhookUrl').value.trim();
+    localStorage.setItem('gsheet_webhook_url', url);
+    showStatus('Google Sheets URL opgeslagen!', '#006B5E');
+    document.getElementById('settingsBox').open = false;
+  }
+
+  async function searchFood() {
+    const query = document.getElementById('searchQuery').value.trim();
+    if (!query) return;
+
+    const btn = document.getElementById('searchBtn');
+    const resultsList = document.getElementById('searchResults');
+    btn.disabled = true;
+    btn.textContent = '...';
+    resultsList.innerHTML = '<li>Zoeken op internet...</li>';
+    resultsList.classList.remove('hidden');
+
+    try {
+      const url = `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(query)}&search_simple=1&action=process&json=1&page_size=12&fields=product_name,product_name_nl,brands,nutriments`;
+      const response = await fetch(url);
+      const data = await response.json();
+
+      resultsList.innerHTML = '';
+      const products = (data.products || []).filter(p => p.product_name_nl || p.product_name);
+
+      if (products.length === 0) {
+        resultsList.innerHTML = '<li>Geen resultaten gevonden. Vul waarden handmatig in.</li>';
+        return;
+      }
+
+      products.forEach(product => {
+        const name = product.product_name_nl || product.product_name;
+        const brand = product.brands ? ` (${product.brands})` : '';
+        const n = product.nutriments || {};
+
+        const rawK = n.potassium_100g || 0;
+        const rawP = n.phosphorus_100g || 0;
+        const rawNa = n.sodium_100g !== undefined ? n.sodium_100g : (n.salt_100g ? n.salt_100g / 2.5 : 0);
+        const prot = n.proteins_100g || 0;
+
+        const kMg = rawK > 0 && rawK < 15 ? Math.round(rawK * 1000) : Math.round(rawK);
+        const pMg = rawP > 0 && rawP < 15 ? Math.round(rawP * 1000) : Math.round(rawP);
+        const naMg = rawNa > 0 && rawNa < 25 ? Math.round(rawNa * 1000) : Math.round(rawNa);
+
+        const li = document.createElement('li');
+        li.innerHTML = `<strong>${name}</strong>${brand}<small>Per 100g: Kalium ${kMg}mg | Fosfaat ${pMg}mg | Natrium ${naMg}mg | Eiwit ${prot.toFixed(1)}g</small>`;
+        li.onclick = () => selectProduct(name + brand, kMg, pMg, naMg, prot);
+        resultsList.appendChild(li);
+      });
+    } catch (err) {
+      resultsList.innerHTML = '<li>Fout bij ophalen van gegevens. Controleer je internetverbinding.</li>';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Zoek';
+    }
+  }
+
+  function selectProduct(name, k, p, na, prot) {
+    document.getElementById('foodName').value = name;
+    document.getElementById('notes').value = 'Open Food Facts';
+    basePer100 = { kalium: k, fosfaat: p, natrium: na, eiwitten: prot };
+    document.getElementById('searchResults').classList.add('hidden');
+    recalculate();
+  }
+
+  function recalculate() {
+    const amount = parseFloat(document.getElementById('amount').value) || 0;
+    const factor = amount / 100;
+
+    document.getElementById('kalium').value = Math.round(basePer100.kalium * factor);
+    document.getElementById('fosfaat').value = Math.round(basePer100.fosfaat * factor);
+    document.getElementById('natrium').value = Math.round(basePer100.natrium * factor);
+    document.getElementById('eiwitten').value = (basePer100.eiwitten * factor).toFixed(1);
+  }
+
+  async function saveToSheet() {
+    const webhookUrl = localStorage.getItem('gsheet_webhook_url') || DEFAULT_WEBHOOK_URL;
+    if (!webhookUrl) {
+      showStatus('Stel eerst bovenaan je Google Apps Script URL in!', '#b91c1c');
+      document.getElementById('settingsBox').open = true;
+      return;
+    }
+
+    const foodName = document.getElementById('foodName').value.trim();
+    if (!foodName) {
+      showStatus('Vul eerst een voedingsmiddel in.', '#b91c1c');
+      return;
+    }
+
+    const payload = {
+      datum: document.getElementById('dateInput').value,
+      tijdstip: document.getElementById('timeInput').value,
+      voedingsmiddel: foodName,
+      hoeveelheid: parseFloat(document.getElementById('amount').value) || 0,
+      kalium: parseFloat(document.getElementById('kalium').value) || 0,
+      fosfaat: parseFloat(document.getElementById('fosfaat').value) || 0,
+      natrium: parseFloat(document.getElementById('natrium').value) || 0,
+      eiwitten: parseFloat(document.getElementById('eiwitten').value) || 0,
+      bron: document.getElementById('notes').value.trim()
+    };
+
+    const btn = document.getElementById('saveBtn');
+    btn.disabled = true;
+    btn.textContent = 'Opslaan...';
+
+    try {
+      await fetch(webhookUrl, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      showStatus('Opgeslagen in je Google Spreadsheet!', '#006B5E');
+      document.getElementById('foodName').value = '';
+      document.getElementById('searchQuery').value = '';
+    } catch (err) {
+      showStatus('Opslaan mislukt: ' + err.message, '#b91c1c');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Opslaan in Google Spreadsheet';
+    }
+  }
+
+  function showStatus(msg, color) {
+    const el = document.getElementById('statusMsg');
+    el.textContent = msg;
+    el.style.color = color;
+    setTimeout(() => { el.textContent = ''; }, 4000);
+  }
+</script>
+</body>
+</html>
