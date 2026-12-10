@@ -2,979 +2,1013 @@
 <html lang="nl">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#006B5E">
-  <title>Voedingswaarden Tracker (NEVO)</title>
-  <link rel="manifest" href="./manifest.json">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>L. Wagt OS</title>
+  <link rel="manifest" href="manifest.json">
   <style>
     :root {
-      --primary: #006B5E;
-      --primary-light: #e6f2f0;
-      --nevo: #2e6f40;
-      --nevo-light: #e8f5e9;
-      --danger: #b91c1c;
-      --danger-light: #fee2e2;
-      --bg: #f5f7f8;
-      --card: #ffffff;
-      --text: #1f2933;
-      --muted: #616e7c;
-      --border: #d9e2ec;
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-hover: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --danger: #ef4444;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --bar-height: 54px;
     }
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; }
-    .container { max-width: 980px; margin: 0 auto; }
-    header { background: var(--primary); color: white; padding: 16px 20px; border-radius: 14px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
-    header h1 { margin: 0; font-size: 1.3rem; }
-    header p { margin: 4px 0 0; font-size: 0.85rem; opacity: 0.92; }
-    .card { background: var(--card); border-radius: 14px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 14px; }
-    label { display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 6px; color: var(--text); }
-    input, select { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.98rem; background: #fff; color: var(--text); }
-    input:focus, select:focus { outline: none; border-color: var(--primary); }
-    .mb-12 { margin-bottom: 12px; }
-    .row { display: flex; gap: 10px; flex-wrap: wrap; }
-    .row > div { flex: 1; min-width: 140px; }
-    button { padding: 11px 14px; border: none; border-radius: 8px; font-size: 0.95rem; font-weight: 600; cursor: pointer; background: var(--primary); color: white; }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
-    button.secondary { background: var(--primary-light); color: var(--primary); }
-    button.nevo-btn { background: var(--nevo-light); color: var(--nevo); }
-    button.danger { background: var(--danger-light); color: var(--danger); }
-    button.sm { padding: 6px 10px; font-size: 0.82rem; border-radius: 6px; }
-    .full-btn { width: 100%; }
-    .results { list-style: none; padding: 0; margin: 10px 0 0; max-height: 270px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; }
-    .results li { padding: 11px 12px; border-bottom: 1px solid var(--border); cursor: pointer; font-size: 0.95rem; }
-    .results li:last-child { border-bottom: none; }
-    .results li:active, .results li:hover { background: var(--primary-light); }
-    .results small { display: block; color: var(--muted); font-size: 0.8rem; margin-top: 2px; }
-    .badge-nevo { display: inline-block; background: var(--nevo-light); color: var(--nevo); font-size: 0.72rem; font-weight: 700; padding: 2px 6px; border-radius: 5px; margin-left: 6px; vertical-align: middle; }
-    .badge-web { display: inline-block; background: #e0f2fe; color: #0369a1; font-size: 0.72rem; font-weight: 700; padding: 2px 6px; border-radius: 5px; margin-left: 6px; vertical-align: middle; }
-    .nutrient-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 6px; }
-    .nutrient-box { background: var(--bg); padding: 10px; border-radius: 8px; }
-    .nutrient-box input { font-weight: 700; font-size: 1.02rem; }
-    .status { text-align: center; font-size: 0.92rem; margin-top: 10px; font-weight: 600; min-height: 22px; }
-    .hidden { display: none; }
-    details summary { cursor: pointer; font-size: 0.85rem; color: var(--muted); font-weight: 600; }
 
-    .section-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
-    .section-header h2 { margin: 0; font-size: 1.15rem; }
-    .section-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-    th, td { padding: 9px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
-    th { background: var(--bg); font-weight: 700; font-size: 0.82rem; white-space: nowrap; }
-    td.num, th.num { text-align: right; white-space: nowrap; }
-    td input { padding: 6px 8px; font-size: 0.88rem; min-width: 72px; }
-    .action-btns { display: flex; gap: 6px; white-space: nowrap; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
 
-    .chart-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 14px; }
-    .chart-box { border: 1px solid var(--border); border-radius: 10px; padding: 12px; background: #fafcfc; }
-    .chart-box h3 { margin: 0 0 8px; font-size: 0.98rem; color: var(--primary); }
-    canvas.daily-chart { width: 100%; height: 215px; display: block; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+    }
 
-    @media print {
-      body { background: #fff; padding: 0; }
-      .no-print { display: none !important; }
-      .card { box-shadow: none; border: 1px solid #ccc; break-inside: avoid; }
+    /* Hoofdscherm (Desktop / Launcher) */
+    #desktop {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+      overflow-y: auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 18px;
+      border-bottom: 1px solid #334155;
+      margin-bottom: 22px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .os-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+
+    .os-date {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .os-clock {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--accent);
+      text-align: right;
+      margin-right: 4px;
+    }
+
+    .header-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      user-select: none;
+    }
+
+    .header-btn:active {
+      background: var(--surface-hover);
+      transform: scale(0.97);
+    }
+
+    .header-btn.lock-btn {
+      border-color: #f59e0b66;
+      color: #fcd34d;
+    }
+
+    /* Tegelgrid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 16px;
+      flex: 1;
+      align-content: start;
+      padding-bottom: 20px;
+    }
+
+    @media (min-width: 768px) {
+      .grid {
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 20px;
+      }
+    }
+
+    .tile {
+      background: var(--surface);
+      border: 2px solid #334155;
+      border-radius: 18px;
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      min-height: 145px;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+      user-select: none;
+    }
+
+    .tile:active {
+      transform: scale(0.96);
+      background: var(--surface-hover);
+    }
+
+    .tile.unconfigured {
+      opacity: 0.72;
+      border-style: dashed;
+    }
+
+    .tile-icon {
+      font-size: 2.6rem;
+      margin-bottom: 12px;
+      line-height: 1;
+    }
+
+    .tile-name {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .tile-sub {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* App Venster (Fullscreen container) */
+    #app-window {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      display: none;
+      flex-direction: column;
+      z-index: 100;
+    }
+
+    #app-window.active {
+      display: flex;
+    }
+
+    #app-frame {
+      flex: 1;
+      width: 100%;
+      border: none;
+      background: #ffffff;
+    }
+
+    /* OS Taakbalk onderaan */
+    #taskbar {
+      height: var(--bar-height);
+      background: #020617;
+      border-top: 1px solid #334155;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      gap: 8px;
+    }
+
+    .bar-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: none;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      user-select: none;
+    }
+
+    .bar-btn:active {
+      background: var(--surface-hover);
+    }
+
+    .bar-btn.home {
+      background: var(--accent);
+      color: #020617;
+    }
+
+    .bar-btn.lock {
+      background: #451a03;
+      color: #fcd34d;
+      border: 1px solid #f59e0b55;
+    }
+
+    #active-app-label {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Vergrendelscherm (Pincode) */
+    #lock-screen {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(2, 6, 23, 0.98);
+      backdrop-filter: blur(10px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 500;
+      padding: 20px;
+      user-select: none;
+    }
+
+    #lock-screen.active {
+      display: flex;
+    }
+
+    .lock-box {
+      width: 100%;
+      max-width: 340px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .lock-icon {
+      font-size: 2.8rem;
+      margin-bottom: 10px;
+    }
+
+    .lock-title {
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .lock-sub {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 20px;
+      min-height: 20px;
+    }
+
+    .lock-sub.error {
+      color: var(--danger);
+      font-weight: 600;
+    }
+
+    .pin-dots {
+      display: flex;
+      gap: 14px;
+      margin-bottom: 26px;
+      justify-content: center;
+    }
+
+    .pin-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid var(--accent);
+      background: transparent;
+      transition: background 0.12s ease, transform 0.12s ease;
+    }
+
+    .pin-dot.filled {
+      background: var(--accent);
+      transform: scale(1.1);
+    }
+
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      width: 100%;
+    }
+
+    .key-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid #334155;
+      border-radius: 16px;
+      height: 64px;
+      font-size: 1.5rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.1s ease, transform 0.08s ease;
+    }
+
+    .key-btn:active {
+      background: var(--accent);
+      color: #020617;
+      transform: scale(0.95);
+    }
+
+    .key-btn.action {
+      font-size: 1.1rem;
+      color: var(--muted);
+    }
+
+    /* Instellingen Scherm */
+    #settings-modal {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      display: none;
+      flex-direction: column;
+      z-index: 200;
+    }
+
+    #settings-modal.active {
+      display: flex;
+    }
+
+    .settings-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 18px 20px;
+      background: #020617;
+      border-bottom: 1px solid #334155;
+      gap: 10px;
+    }
+
+    .settings-header h2 {
+      font-size: 1.25rem;
+    }
+
+    .settings-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      max-width: 800px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .os-name-box {
+      background: var(--surface);
+      padding: 16px;
+      border-radius: 14px;
+      border: 1px solid #334155;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .pin-settings-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .toggle-label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.95rem;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .toggle-label input[type="checkbox"] {
+      width: 22px;
+      height: 22px;
+      accent-color: var(--accent);
+    }
+
+    .app-config-card {
+      background: var(--surface);
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      color: var(--accent);
+      font-size: 0.95rem;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 76px 1fr;
+      gap: 10px;
+    }
+
+    .row-sub-color {
+      display: grid;
+      grid-template-columns: 1fr 64px;
+      gap: 10px;
+    }
+
+    label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    input[type="text"],
+    input[type="url"],
+    input[type="password"],
+    input[type="tel"] {
+      width: 100%;
+      background: #0f172a;
+      border: 1px solid #475569;
+      border-radius: 10px;
+      padding: 11px 12px;
+      color: var(--text);
+      font-size: 1rem;
+      outline: none;
+    }
+
+    input[type="text"]:focus,
+    input[type="url"]:focus,
+    input[type="tel"]:focus {
+      border-color: var(--accent);
+    }
+
+    input[type="color"] {
+      width: 100%;
+      height: 44px;
+      border: 1px solid #475569;
+      border-radius: 10px;
+      background: #0f172a;
+      padding: 4px;
+      cursor: pointer;
+    }
+
+    .settings-footer {
+      padding: 14px 20px;
+      background: #020617;
+      border-top: 1px solid #334155;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .btn-save {
+      background: var(--success);
+      color: #020617;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 20px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      flex: 1;
+    }
+
+    .btn-cancel {
+      background: var(--surface);
+      color: var(--text);
+      border: none;
+      border-radius: 10px;
+      padding: 12px 18px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-small {
+      background: #0f172a;
+      color: var(--muted);
+      border: 1px solid #475569;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    .backup-bar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
     }
   </style>
 </head>
 <body>
-<div class="container">
-  <header>
-    <div>
-      <h1>Voedingswaarden Tracker</h1>
-      <p>NEVO (NL) &bull; Kalium &bull; Fosfaat &bull; Natrium &bull; Eiwitten</p>
-    </div>
-    <button type="button" class="secondary no-print" onclick="exportPdf()">PDF Overzicht</button>
-  </header>
 
-  <div class="card no-print">
-    <details id="settingsBox">
-      <summary>Instellingen &amp; NEVO-status (<span id="nevoCountBadge">laden...</span>)</summary>
-      <div style="margin-top: 12px;">
-        <label for="webhookUrl">Apps Script Web-app URL</label>
-        <input type="url" id="webhookUrl" class="mb-12" placeholder="https://script.google.com/macros/s/.../exec">
-        <div class="row">
-          <div><button type="button" class="secondary full-btn" onclick="saveSettings()">URL Opslaan</button></div>
-          <div><button type="button" class="nevo-btn full-btn" onclick="loadAllData()">NEVO &amp; Overzicht Verversen</button></div>
+  <!-- Vergrendelscherm (Pincode) -->
+  <div id="lock-screen">
+    <div class="lock-box">
+      <div class="lock-icon">🔒</div>
+      <div class="lock-title" id="lock-os-title">L. Wagt OS</div>
+      <div class="lock-sub" id="lock-message">Voer je pincode in</div>
+      <div class="pin-dots" id="pin-dots"></div>
+      <div class="keypad">
+        <button class="key-btn" onclick="pressDigit('1')">1</button>
+        <button class="key-btn" onclick="pressDigit('2')">2</button>
+        <button class="key-btn" onclick="pressDigit('3')">3</button>
+        <button class="key-btn" onclick="pressDigit('4')">4</button>
+        <button class="key-btn" onclick="pressDigit('5')">5</button>
+        <button class="key-btn" onclick="pressDigit('6')">6</button>
+        <button class="key-btn" onclick="pressDigit('7')">7</button>
+        <button class="key-btn" onclick="pressDigit('8')">8</button>
+        <button class="key-btn" onclick="pressDigit('9')">9</button>
+        <button class="key-btn action" onclick="clearPin()">Wis</button>
+        <button class="key-btn" onclick="pressDigit('0')">0</button>
+        <button class="key-btn action" onclick="backspacePin()">⌫</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Startscherm -->
+  <div id="desktop">
+    <header>
+      <div>
+        <div class="os-title" id="os-title-display">L. Wagt OS</div>
+        <div class="os-date" id="date-display">Laden...</div>
+      </div>
+      <div class="header-right">
+        <div class="os-clock" id="clock-display">00:00</div>
+        <button class="header-btn" id="fullscreen-btn" onclick="toggleFullscreen()" title="Volledig scherm">⛶ Volledig</button>
+        <button class="header-btn lock-btn" onclick="lockOS()" title="Vergrendel OS">🔒 Op slot</button>
+        <button class="header-btn" onclick="openSettings()">⚙️ Instellingen</button>
+      </div>
+    </header>
+
+    <div class="grid" id="app-grid"></div>
+  </div>
+
+  <!-- Actieve App Weergave -->
+  <div id="app-window">
+    <iframe id="app-frame" src="about:blank" allow="geolocation; camera; microphone; clipboard-read; clipboard-write"></iframe>
+    <div id="taskbar">
+      <button class="bar-btn home" onclick="closeApp()">⊞ Start</button>
+      <span id="active-app-label">App naam</span>
+      <div style="display:flex; gap:6px;">
+        <button class="bar-btn" onclick="toggleFullscreen()" title="Volledig beeld">⛶</button>
+        <button class="bar-btn lock" onclick="lockOS()" title="Op slot">🔒</button>
+        <button class="bar-btn" onclick="reloadApp()" title="Verversen">↻</button>
+        <button class="bar-btn" onclick="openExternal()" title="Open in browser">↗</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Instellingen Scherm -->
+  <div id="settings-modal">
+    <div class="settings-header">
+      <h2>⚙️ OS & PWA Instellingen</h2>
+      <button class="btn-small" onclick="addNewSlot()">+ Tegel toevoegen</button>
+    </div>
+
+    <div class="settings-body" id="settings-body">
+      <div class="os-name-box">
+        <label for="os-name-input">Naam van je Web-OS</label>
+        <input type="text" id="os-name-input" placeholder="L. Wagt OS">
+      </div>
+
+      <div class="os-name-box">
+        <div class="card-top"><span>🔒 Beveiliging & Pincode</span></div>
+        <label class="toggle-label">
+          <input type="checkbox" id="pin-enabled-input">
+          Pincode vergrendeling inschakelen (ook bij opstarten)
+        </label>
+        <div>
+          <label for="pin-code-input">Pincode (4 cijfers)</label>
+          <input type="tel" id="pin-code-input" maxlength="6" inputmode="numeric" pattern="[0-9]*" placeholder="Bijv. 1234">
         </div>
       </div>
-    </details>
-  </div>
 
-  <div class="card no-print">
-    <label for="searchQuery">1. Zoek product in NEVO (NL) &amp; internet (bijv. 200g Griekse yoghurt, banaan)</label>
-    <div class="row mb-12">
-      <div style="flex: 3;">
-        <input type="text" id="searchQuery" placeholder="Typ productnaam of hoeveelheid + product..." oninput="liveNevoFilter()" onkeydown="if(event.key==='Enter') searchAndFill()">
-      </div>
-      <div style="flex: 1; min-width: 110px;">
-        <button type="button" id="searchBtn" class="full-btn" onclick="searchAndFill()">Zoek</button>
-      </div>
-    </div>
-    <ul id="searchResults" class="results hidden"></ul>
+      <div id="apps-form-list" style="display:flex; flex-direction:column; gap:14px;"></div>
 
-    <hr style="border: none; border-top: 1px solid var(--border); margin: 14px 0;">
-
-    <label for="foodName">2. Product &amp; opgegeven hoeveelheid</label>
-    <input type="text" id="foodName" class="mb-12" placeholder="Naam van het product">
-
-    <div class="row mb-12">
-      <div>
-        <label for="amount">Hoeveelheid (g/ml)</label>
-        <input type="number" id="amount" value="100" min="1" oninput="recalculate()">
-      </div>
-      <div>
-        <label for="dateInput">Datum</label>
-        <input type="date" id="dateInput">
-      </div>
-      <div>
-        <label for="timeInput">Tijdstip</label>
-        <input type="time" id="timeInput">
+      <div class="os-name-box">
+        <label>Reservekopie op je apparaat</label>
+        <div class="backup-bar">
+          <button class="btn-small" onclick="exportBackup()">⬇️ Instellingen kopiëren (JSON)</button>
+          <button class="btn-small" onclick="importBackup()">⬆️ Instellingen plakken</button>
+        </div>
       </div>
     </div>
 
-    <div class="row mb-12" style="align-items: flex-end;">
-      <div style="flex: 2;">
-        <label>Waarden voor opgegeven hoeveelheid (aanpasbaar)</label>
-      </div>
-      <div style="flex: 1; min-width: 170px;">
-        <button type="button" class="secondary full-btn" onclick="lookupForCurrentAmount()">Zoek waarden voor hoeveelheid</button>
-      </div>
-    </div>
-
-    <div class="nutrient-grid mb-12">
-      <div class="nutrient-box">
-        <label for="kalium">Kalium (mg)</label>
-        <input type="number" id="kalium" step="1" value="0">
-      </div>
-      <div class="nutrient-box">
-        <label for="fosfaat">Fosfaat (mg)</label>
-        <input type="number" id="fosfaat" step="1" value="0">
-      </div>
-      <div class="nutrient-box">
-        <label for="natrium">Natrium (mg)</label>
-        <input type="number" id="natrium" step="1" value="0">
-      </div>
-      <div class="nutrient-box">
-        <label for="eiwitten">Eiwitten (g)</label>
-        <input type="number" id="eiwitten" step="0.1" value="0">
-      </div>
-    </div>
-
-    <div class="mb-12">
-      <label for="notes">Bron / Opmerking</label>
-      <input type="text" id="notes" placeholder="Bijv. Ontbijt, NEVO (RIVM)">
-    </div>
-
-    <div class="row">
-      <div style="flex: 2;">
-        <button type="button" id="saveBtn" class="full-btn" onclick="saveNewEntry()">Opslaan in Google Spreadsheet</button>
-      </div>
-      <div style="flex: 1;">
-        <button type="button" class="nevo-btn full-btn" onclick="saveCurrentToNevo()">+ Bewaar in NEVO-tabel</button>
-      </div>
-    </div>
-    <div id="statusMsg" class="status"></div>
-  </div>
-
-  <!-- Totalen per dag -->
-  <div class="card" id="dailyTotalsCard">
-    <div class="section-header">
-      <div>
-        <h2>Totalen per dag</h2>
-        <small id="dailyTotalsCount" style="color: var(--muted);"></small>
-      </div>
-    </div>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Datum</th>
-            <th class="num">Regels</th>
-            <th class="num">Totaal Kalium (mg)</th>
-            <th class="num">Totaal Fosfaat (mg)</th>
-            <th class="num">Totaal Natrium (mg)</th>
-            <th class="num">Totaal Eiwitten (g)</th>
-          </tr>
-        </thead>
-        <tbody id="dailyTotalsBody">
-          <tr><td colspan="6" style="text-align:center; color: var(--muted);">Dagtotalen laden...</td></tr>
-        </tbody>
-      </table>
+    <div class="settings-footer">
+      <button class="btn-cancel" onclick="closeSettings()">Annuleren</button>
+      <button class="btn-save" onclick="saveSettings()">💾 Opslaan</button>
     </div>
   </div>
 
-  <!-- Grafieken van de totalen per dag -->
-  <div class="card" id="chartsCard">
-    <div class="section-header">
-      <div>
-        <h2>Grafiek — Totalen per dag</h2>
-        <small style="color: var(--muted);">Opgetelde dagwaarden per datum</small>
-      </div>
-      <div class="section-actions no-print" style="min-width: 180px;">
-        <select id="chartTypeSelect" onchange="renderDailyCharts()">
-          <option value="bar">Staafdiagram</option>
-          <option value="line">Lijndiagram</option>
-        </select>
-      </div>
-    </div>
-    <div class="chart-grid">
-      <div class="chart-box">
-        <h3>Totaal Kalium per dag (mg)</h3>
-        <canvas id="chartKalium" class="daily-chart" width="440" height="215"></canvas>
-      </div>
-      <div class="chart-box">
-        <h3>Totaal Fosfaat per dag (mg)</h3>
-        <canvas id="chartFosfaat" class="daily-chart" width="440" height="215"></canvas>
-      </div>
-      <div class="chart-box">
-        <h3>Totaal Natrium per dag (mg)</h3>
-        <canvas id="chartNatrium" class="daily-chart" width="440" height="215"></canvas>
-      </div>
-      <div class="chart-box">
-        <h3>Totaal Eiwitten per dag (g)</h3>
-        <canvas id="chartEiwitten" class="daily-chart" width="440" height="215"></canvas>
-      </div>
-    </div>
-  </div>
+  <script>
+    // Behoudt exact dezelfde opslagsleutel als v2 zodat bestaande instellingen niet verloren gaan!
+    const STORAGE_KEY = "wagt_os_config_v2";
 
-  <!-- Overzicht Invoer met Bewerk, Opslaan en Delete -->
-  <div class="card" id="overviewCard">
-    <div class="section-header">
-      <div>
-        <h2>Overzicht Invoer</h2>
-        <small id="overviewCount" style="color: var(--muted);"></small>
-      </div>
-      <div class="section-actions no-print">
-        <button type="button" class="secondary sm" onclick="loadAllData()">Vernieuwen</button>
-        <button type="button" class="sm" onclick="exportPdf()">PDF</button>
-      </div>
-    </div>
-
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Datum</th>
-            <th>Tijd</th>
-            <th>Voedingsmiddel</th>
-            <th class="num">Hoev.</th>
-            <th class="num">Kalium</th>
-            <th class="num">Fosfaat</th>
-            <th class="num">Natrium</th>
-            <th class="num">Eiwit</th>
-            <th>Bron/Opmerking</th>
-            <th class="no-print">Acties</th>
-          </tr>
-        </thead>
-        <tbody id="entriesBody">
-          <tr><td colspan="10" style="text-align:center; color: var(--muted);">Overzicht laden...</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
-</div>
-
-<script>
-  const DEFAULT_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbxuOKEiw-ljUHQoZFfGtklwZbzZd9Pyv_8PJVqMeR5YlPiqN0TA8csFoev5_9OBIge6yA/exec";
-
-  const FALLBACK_NEVO = [
-    { naam: "Griekse yoghurt", categorie: "Zuivel", kalium: 141, fosfaat: 135, natrium: 36, eiwitten: 9.0, bron: "NEVO (RIVM)" },
-    { naam: "Halfvolle melk", categorie: "Zuivel", kalium: 150, fosfaat: 95, natrium: 43, eiwitten: 3.5, bron: "NEVO (RIVM)" },
-    { naam: "Halfvolle yoghurt", categorie: "Zuivel", kalium: 160, fosfaat: 95, natrium: 45, eiwitten: 3.8, bron: "NEVO (RIVM)" },
-    { naam: "Banaan", categorie: "Fruit", kalium: 358, fosfaat: 22, natrium: 1, eiwitten: 1.1, bron: "NEVO (RIVM)" },
-    { naam: "Appel met schil", categorie: "Fruit", kalium: 107, fosfaat: 11, natrium: 1, eiwitten: 0.3, bron: "NEVO (RIVM)" },
-    { naam: "Gekookte aardappelen", categorie: "Aardappelen & Groente", kalium: 421, fosfaat: 57, natrium: 6, eiwitten: 2.0, bron: "NEVO (RIVM)" },
-    { naam: "Volkorenbrood", categorie: "Brood & Granen", kalium: 220, fosfaat: 170, natrium: 420, eiwitten: 9.5, bron: "NEVO (RIVM)" },
-    { naam: "Kipfilet gebakken", categorie: "Vlees, Vis & Ei", kalium: 380, fosfaat: 220, natrium: 70, eiwitten: 23.0, bron: "NEVO (RIVM)" },
-    { naam: "Zalmfilet gebakken", categorie: "Vlees, Vis & Ei", kalium: 363, fosfaat: 252, natrium: 59, eiwitten: 20.4, bron: "NEVO (RIVM)" },
-    { naam: "Goudse kaas 48+", categorie: "Zuivel", kalium: 90, fosfaat: 500, natrium: 700, eiwitten: 24.0, bron: "NEVO (RIVM)" }
-  ];
-
-  let nevoDatabase = [...FALLBACK_NEVO];
-  let basePer100 = { kalium: 0, fosfaat: 0, natrium: 0, eiwitten: 0 };
-  let entriesCache = [];
-  let dailyTotalsCache = [];
-  let editingRowNumber = null;
-
-  function cleanDateText(val) {
-    if (!val) return "";
-    const s = String(val).trim();
-    const isoMatch = s.match(/^(\d{4}-\d{2}-\d{2})/);
-    if (isoMatch) return isoMatch[1];
-    const withoutWeekday = s.replace(/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun|Ma|Di|Wo|Do|Vr|Za|Zo)\s+/i, "").trim();
-    const d = new Date(withoutWeekday);
-    if (!isNaN(d)) {
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, "0");
-      const day = String(d.getDate()).padStart(2, "0");
-      return `${y}-${m}-${day}`;
-    }
-    return withoutWeekday.slice(0, 10);
-  }
-
-  function cleanTimeText(val) {
-    if (!val) return "";
-    const s = String(val).trim();
-    const match = s.match(/(\d{1,2}):(\d{2})/);
-    if (match) {
-      return match[1].padStart(2, "0") + ":" + match[2];
-    }
-    return "";
-  }
-
-  function shortChartLabel(dateStr) {
-    const clean = cleanDateText(dateStr);
-    const parts = clean.split("-");
-    if (parts.length === 3) {
-      return `${parts[2]}-${parts[1]}`; // DD-MM, bijv. 10-12
-    }
-    return clean.slice(0, 5);
-  }
-
-  window.addEventListener("DOMContentLoaded", () => {
-    const now = new Date();
-    document.getElementById("dateInput").value = now.toISOString().split("T")[0];
-    document.getElementById("timeInput").value = now.toTimeString().slice(0, 5);
-
-    const savedUrl = localStorage.getItem("gsheet_webhook_url") || DEFAULT_WEBHOOK_URL;
-    document.getElementById("webhookUrl").value = savedUrl;
-    if (!localStorage.getItem("gsheet_webhook_url")) {
-      localStorage.setItem("gsheet_webhook_url", DEFAULT_WEBHOOK_URL);
-    }
-
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js").catch(() => {});
-    }
-
-    loadAllData();
-  });
-
-  function getWebhookUrl() {
-    return (localStorage.getItem("gsheet_webhook_url") || DEFAULT_WEBHOOK_URL).trim();
-  }
-
-  function saveSettings() {
-    const url = document.getElementById("webhookUrl").value.trim();
-    localStorage.setItem("gsheet_webhook_url", url);
-    showStatus("Google Sheets URL opgeslagen!", "#006B5E");
-    document.getElementById("settingsBox").open = false;
-    loadAllData();
-  }
-
-  function parseQueryAndAmount(rawInput) {
-    const match = rawInput.match(/^\s*(\d+(?:[.,]\d+)?)\s*(g|gr|gram|ml|l)?\s+(.+)$/i);
-    if (!match) {
-      return { term: rawInput.trim(), parsedAmount: null };
-    }
-    let qty = parseFloat(match[1].replace(",", "."));
-    const unit = (match[2] || "").toLowerCase();
-    if (unit === "l") qty = qty * 1000;
-    return {
-      term: match[3].trim(),
-      parsedAmount: qty > 0 ? qty : null
+    const DEFAULT_CONFIG = {
+      osName: "L. Wagt OS",
+      pinEnabled: false,
+      pinCode: "1234",
+      apps: [
+        { name: "PWA 1", sub: "Tik op Instellingen om in te vullen", icon: "💧", color: "#0284c7", url: "" },
+        { name: "PWA 2", sub: "Tik op Instellingen om in te vullen", icon: "🚗", color: "#16a34a", url: "" },
+        { name: "PWA 3", sub: "Tik op Instellingen om in te vullen", icon: "📊", color: "#d97706", url: "" },
+        { name: "PWA 4", sub: "Tik op Instellingen om in te vullen", icon: "📅", color: "#7c3aed", url: "" },
+        { name: "PWA 5", sub: "Tik op Instellingen om in te vullen", icon: "📝", color: "#db2777", url: "" },
+        { name: "PWA 6", sub: "Tik op Instellingen om in te vullen", icon: "📷", color: "#0d9488", url: "" },
+        { name: "PWA 7", sub: "Tik op Instellingen om in te vullen", icon: "⚙️", color: "#38bdf8", url: "" }
+      ]
     };
-  }
 
-  function searchNevoMatches(term) {
-    const lower = (term || "").toLowerCase();
-    if (!lower) return [];
-    const words = lower.split(/\s+/).filter(Boolean);
-    return nevoDatabase.filter(item => {
-      const hay = (item.naam + " " + (item.categorie || "")).toLowerCase();
-      return words.every(w => hay.includes(w));
-    });
-  }
+    let config = loadConfig();
+    let draftApps = [];
+    let currentUrl = "";
+    let enteredPin = "";
 
-  function liveNevoFilter() {
-    const raw = document.getElementById("searchQuery").value.trim();
-    const resultsList = document.getElementById("searchResults");
-    if (raw.length < 2) {
-      resultsList.classList.add("hidden");
-      return;
+    function loadConfig() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.apps)) {
+            return {
+              osName: parsed.osName || "L. Wagt OS",
+              pinEnabled: Boolean(parsed.pinEnabled),
+              pinCode: parsed.pinCode || "1234",
+              apps: parsed.apps
+            };
+          }
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_CONFIG));
     }
 
-    const { term, parsedAmount } = parseQueryAndAmount(raw);
-    if (parsedAmount) {
-      document.getElementById("amount").value = parsedAmount;
-    }
-
-    const nevoMatches = searchNevoMatches(term);
-    if (nevoMatches.length === 0) {
-      resultsList.classList.add("hidden");
-      return;
-    }
-
-    resultsList.innerHTML = "";
-    nevoMatches.slice(0, 10).forEach(item => {
-      resultsList.appendChild(buildResultLi(item.naam, item.kalium, item.fosfaat, item.natrium, item.eiwitten, item.bron || "NEVO (RIVM)", true));
-    });
-    resultsList.classList.remove("hidden");
-  }
-
-  function buildResultLi(fullName, kMg, pMg, naMg, prot, sourceLabel, isNevo) {
-    const currentAmt = parseFloat(document.getElementById("amount").value) || 100;
-    const factor = currentAmt / 100;
-    const previewK = Math.round(kMg * factor);
-    const previewP = Math.round(pMg * factor);
-    const previewNa = Math.round(naMg * factor);
-    const previewProt = (Number(prot) * factor).toFixed(1);
-
-    const badge = isNevo
-      ? `<span class="badge-nevo">NEVO</span>`
-      : `<span class="badge-web">Open Food Facts</span>`;
-
-    const li = document.createElement("li");
-    li.innerHTML = `<strong>${escapeHtml(fullName)}</strong>${badge}
-      <small>Per 100g: K ${kMg}mg | P ${pMg}mg | Na ${naMg}mg | Eiwit ${Number(prot).toFixed(1)}g</small>
-      <small style="color: var(--primary); font-weight: 600;">Voor ${escapeHtml(String(currentAmt))}g/ml: K ${previewK}mg | P ${previewP}mg | Na ${previewNa}mg | Eiwit ${previewProt}g</small>`;
-    li.onclick = () => selectProduct(fullName, kMg, pMg, naMg, prot, sourceLabel);
-    return li;
-  }
-
-  async function fetchWithTimeout(url, timeoutMs = 6000) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-    try {
-      const response = await fetch(url, { signal: controller.signal });
-      if (!response.ok) throw new Error("HTTP " + response.status);
-      return await response.json();
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-
-  async function searchAndFill() {
-    const raw = document.getElementById("searchQuery").value.trim();
-    if (!raw) return;
-
-    const { term, parsedAmount } = parseQueryAndAmount(raw);
-    if (parsedAmount) {
-      document.getElementById("amount").value = parsedAmount;
-    }
-
-    const btn = document.getElementById("searchBtn");
-    const resultsList = document.getElementById("searchResults");
-    btn.disabled = true;
-    btn.textContent = "...";
-    resultsList.innerHTML = "";
-    resultsList.classList.remove("hidden");
-
-    const nevoMatches = searchNevoMatches(term);
-    nevoMatches.forEach(item => {
-      resultsList.appendChild(buildResultLi(item.naam, item.kalium, item.fosfaat, item.natrium, item.eiwitten, item.bron || "NEVO (RIVM)", true));
-    });
-
-    if (nevoMatches.length === 1) {
-      const m = nevoMatches[0];
-      selectProduct(m.naam, m.kalium, m.fosfaat, m.natrium, m.eiwitten, m.bron || "NEVO (RIVM)");
-    }
-
-    const loadingLi = document.createElement("li");
-    loadingLi.innerHTML = `<small>Aanvullende producten zoeken via Open Food Facts...</small>`;
-    resultsList.appendChild(loadingLi);
-
-    const endpoints = [
-      `https://nl.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(term)}&search_simple=1&action=process&json=1&page_size=10&fields=product_name,product_name_nl,brands,nutriments`,
-      `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(term)}&search_simple=1&action=process&json=1&page_size=10&fields=product_name,product_name_nl,brands,nutriments`
-    ];
-
-    try {
-      let data = null;
-      for (const ep of endpoints) {
-        try {
-          data = await fetchWithTimeout(ep, 6000);
-          if (data && Array.isArray(data.products)) break;
-        } catch (e) {}
+    /* Volledig scherm (Fullscreen API) */
+    function toggleFullscreen() {
+      const docEl = document.documentElement;
+      const isFull = document.fullscreenElement || document.webkitFullscreenElement;
+      if (!isFull) {
+        if (docEl.requestFullscreen) {
+          docEl.requestFullscreen().catch(() => {});
+        } else if (docEl.webkitRequestFullscreen) {
+          docEl.webkitRequestFullscreen();
+        }
+      } else {
+        if (document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        } else if (document.webkitExitFullscreen) {
+          document.webkitExitFullscreen();
+        }
       }
+    }
 
-      loadingLi.remove();
-      const products = (data && Array.isArray(data.products))
-        ? data.products.filter(p => p.product_name_nl || p.product_name)
-        : [];
+    function updateFullscreenButton() {
+      const btn = document.getElementById("fullscreen-btn");
+      if (!btn) return;
+      const isFull = document.fullscreenElement || document.webkitFullscreenElement;
+      btn.textContent = isFull ? "🗗 Normaal" : "⛶ Volledig";
+    }
 
-      if (products.length === 0 && nevoMatches.length === 0) {
-        resultsList.innerHTML = "<li>Geen resultaten gevonden in NEVO of op internet. Vul de naam en waarden handmatig in.</li>";
+    document.addEventListener("fullscreenchange", updateFullscreenButton);
+    document.addEventListener("webkitfullscreenchange", updateFullscreenButton);
+
+    /* Pincode & Op Slot Logica */
+    function lockOS() {
+      if (!config.pinCode || config.pinCode.trim() === "") {
+        alert("Stel eerst een pincode in via ⚙️ Instellingen.");
+        openSettings();
+        return;
+      }
+      // Zet pincode-vergrendeling automatisch aan als gebruiker op 'Op slot' drukt
+      if (!config.pinEnabled) {
+        config.pinEnabled = true;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+      }
+      enteredPin = "";
+      document.getElementById("lock-os-title").textContent = config.osName || "L. Wagt OS";
+      const msg = document.getElementById("lock-message");
+      msg.textContent = "Voer je pincode in";
+      msg.classList.remove("error");
+      renderPinDots();
+      document.getElementById("lock-screen").classList.add("active");
+    }
+
+    function renderPinDots() {
+      const targetLen = (config.pinCode || "1234").length;
+      const dotsEl = document.getElementById("pin-dots");
+      dotsEl.innerHTML = "";
+      for (let i = 0; i < targetLen; i++) {
+        const dot = document.createElement("div");
+        dot.className = "pin-dot" + (i < enteredPin.length ? " filled" : "");
+        dotsEl.appendChild(dot);
+      }
+    }
+
+    function pressDigit(digit) {
+      const targetCode = String(config.pinCode || "1234");
+      if (enteredPin.length >= targetCode.length) return;
+      enteredPin += digit;
+      renderPinDots();
+
+      if (enteredPin.length === targetCode.length) {
+        setTimeout(() => {
+          if (enteredPin === targetCode) {
+            document.getElementById("lock-screen").classList.remove("active");
+            enteredPin = "";
+          } else {
+            const msg = document.getElementById("lock-message");
+            msg.textContent = "Onjuiste pincode, probeer opnieuw";
+            msg.classList.add("error");
+            enteredPin = "";
+            renderPinDots();
+          }
+        }, 120);
+      }
+    }
+
+    function clearPin() {
+      enteredPin = "";
+      const msg = document.getElementById("lock-message");
+      msg.textContent = "Voer je pincode in";
+      msg.classList.remove("error");
+      renderPinDots();
+    }
+
+    function backspacePin() {
+      enteredPin = enteredPin.slice(0, -1);
+      renderPinDots();
+    }
+
+    /* Bureaublad & Tegels */
+    function renderDesktop() {
+      document.getElementById("os-title-display").textContent = config.osName || "L. Wagt OS";
+      document.title = config.osName || "L. Wagt OS";
+
+      const grid = document.getElementById("app-grid");
+      grid.innerHTML = "";
+
+      config.apps.forEach((app, idx) => {
+        const hasUrl = app.url && app.url.trim() !== "";
+        const tile = document.createElement("div");
+        tile.className = "tile" + (hasUrl ? "" : " unconfigured");
+        tile.style.borderColor = (app.color || "#38bdf8") + "88";
+        tile.innerHTML = `
+          <div class="tile-icon">${escapeHtml(app.icon || "📱")}</div>
+          <div class="tile-name">${escapeHtml(app.name || "App " + (idx + 1))}</div>
+          <div class="tile-sub">${escapeHtml(hasUrl ? (app.sub || "") : "Nog geen link ingesteld")}</div>
+        `;
+        tile.onclick = () => {
+          if (!hasUrl) {
+            openSettings();
+          } else {
+            openApp(app);
+          }
+        };
+        grid.appendChild(tile);
+      });
+    }
+
+    function openApp(app) {
+      let target = app.url.trim();
+      if (!/^https?:\/\//i.test(target)) {
+        target = "https://" + target;
+      }
+      currentUrl = target;
+      document.getElementById("active-app-label").textContent = app.name;
+      document.getElementById("app-frame").src = target;
+      document.getElementById("app-window").classList.add("active");
+    }
+
+    function closeApp() {
+      document.getElementById("app-window").classList.remove("active");
+      document.getElementById("app-frame").src = "about:blank";
+      currentUrl = "";
+    }
+
+    function reloadApp() {
+      if (currentUrl) {
+        document.getElementById("app-frame").src = currentUrl;
+      }
+    }
+
+    function openExternal() {
+      if (currentUrl) {
+        window.open(currentUrl, "_blank");
+      }
+    }
+
+    /* Instellingen Logica */
+    function openSettings() {
+      document.getElementById("os-name-input").value = config.osName || "L. Wagt OS";
+      document.getElementById("pin-enabled-input").checked = Boolean(config.pinEnabled);
+      document.getElementById("pin-code-input").value = config.pinCode || "1234";
+      draftApps = JSON.parse(JSON.stringify(config.apps));
+      renderSettingsForm();
+      document.getElementById("settings-modal").classList.add("active");
+    }
+
+    function closeSettings() {
+      document.getElementById("settings-modal").classList.remove("active");
+    }
+
+    function renderSettingsForm() {
+      const list = document.getElementById("apps-form-list");
+      list.innerHTML = "";
+
+      draftApps.forEach((app, index) => {
+        const card = document.createElement("div");
+        card.className = "app-config-card";
+        card.innerHTML = `
+          <div class="card-top">
+            <span>Tegel ${index + 1}</span>
+            ${draftApps.length > 1 ? `<button class="btn-small" onclick="removeSlot(${index})">Verwijder</button>` : ""}
+          </div>
+          <div class="row-2">
+            <div>
+              <label>Icoon</label>
+              <input type="text" value="${escapeAttr(app.icon || "📱")}" oninput="draftApps[${index}].icon = this.value">
+            </div>
+            <div>
+              <label>Naam van de PWA</label>
+              <input type="text" placeholder="Bijv. Vocht Monitor" value="${escapeAttr(app.name || "")}" oninput="draftApps[${index}].name = this.value">
+            </div>
+          </div>
+          <div class="row-sub-color">
+            <div>
+              <label>Korte omschrijving (optioneel)</label>
+              <input type="text" placeholder="Bijv. Dagelijkse inname" value="${escapeAttr(app.sub || "")}" oninput="draftApps[${index}].sub = this.value">
+            </div>
+            <div>
+              <label>Kleur</label>
+              <input type="color" value="${escapeAttr(app.color || "#38bdf8")}" oninput="draftApps[${index}].color = this.value">
+            </div>
+          </div>
+          <div>
+            <label>Link (URL) van de PWA</label>
+            <input type="url" placeholder="https://..." value="${escapeAttr(app.url || "")}" oninput="draftApps[${index}].url = this.value">
+          </div>
+        `;
+        list.appendChild(card);
+      });
+    }
+
+    function addNewSlot() {
+      draftApps.push({ name: "Nieuwe PWA", sub: "", icon: "📱", color: "#38bdf8", url: "" });
+      renderSettingsForm();
+      const body = document.getElementById("settings-body");
+      body.scrollTop = body.scrollHeight;
+    }
+
+    function removeSlot(index) {
+      draftApps.splice(index, 1);
+      renderSettingsForm();
+    }
+
+    function saveSettings() {
+      const newOsName = document.getElementById("os-name-input").value.trim() || "L. Wagt OS";
+      const pinEnabled = document.getElementById("pin-enabled-input").checked;
+      const rawPin = document.getElementById("pin-code-input").value.replace(/\D/g, "");
+      if (pinEnabled && rawPin.length < 4) {
+        alert("Vul een pincode van minimaal 4 cijfers in.");
         return;
       }
 
-      products.forEach(product => {
-        const name = product.product_name_nl || product.product_name;
-        const brand = product.brands ? ` (${product.brands})` : "";
-        const fullName = name + brand;
-        const n = product.nutriments || {};
-
-        const rawK = n.potassium_100g || 0;
-        const rawP = n.phosphorus_100g || 0;
-        const rawNa = n.sodium_100g !== undefined ? n.sodium_100g : (n.salt_100g ? n.salt_100g / 2.5 : 0);
-        const prot = n.proteins_100g || 0;
-
-        const kMg = rawK > 0 && rawK < 15 ? Math.round(rawK * 1000) : Math.round(rawK);
-        const pMg = rawP > 0 && rawP < 15 ? Math.round(rawP * 1000) : Math.round(rawP);
-        const naMg = rawNa > 0 && rawNa < 25 ? Math.round(rawNa * 1000) : Math.round(rawNa);
-
-        resultsList.appendChild(buildResultLi(fullName, kMg, pMg, naMg, prot, "Open Food Facts", false));
-      });
-    } catch (err) {
-      loadingLi.remove();
-      if (nevoMatches.length === 0) {
-        resultsList.innerHTML = "<li>Geen internetresultaten ontvangen. Vul de waarden handmatig in.</li>";
-      }
-    } finally {
-      btn.disabled = false;
-      btn.textContent = "Zoek";
-    }
-  }
-
-  function selectProduct(name, k, p, na, prot, sourceLabel = "NEVO (RIVM)") {
-    document.getElementById("foodName").value = name;
-    document.getElementById("notes").value = sourceLabel;
-    basePer100 = { kalium: Number(k) || 0, fosfaat: Number(p) || 0, natrium: Number(na) || 0, eiwitten: Number(prot) || 0 };
-    document.getElementById("searchResults").classList.add("hidden");
-    recalculate();
-  }
-
-  async function lookupForCurrentAmount() {
-    const name = document.getElementById("foodName").value.trim() || document.getElementById("searchQuery").value.trim();
-    if (!name) {
-      showStatus("Vul eerst een productnaam in om waarden op te zoeken.", "#b91c1c");
-      return;
-    }
-    if (!document.getElementById("foodName").value.trim()) {
-      document.getElementById("foodName").value = name;
-    }
-    document.getElementById("searchQuery").value = name;
-    await searchAndFill();
-  }
-
-  function recalculate() {
-    const amount = parseFloat(document.getElementById("amount").value) || 0;
-    const factor = amount / 100;
-
-    document.getElementById("kalium").value = Math.round(basePer100.kalium * factor);
-    document.getElementById("fosfaat").value = Math.round(basePer100.fosfaat * factor);
-    document.getElementById("natrium").value = Math.round(basePer100.natrium * factor);
-    document.getElementById("eiwitten").value = (basePer100.eiwitten * factor).toFixed(1);
-  }
-
-  async function saveCurrentToNevo() {
-    const url = getWebhookUrl();
-    const name = document.getElementById("foodName").value.trim();
-    const amount = parseFloat(document.getElementById("amount").value) || 100;
-    if (!name || amount <= 0) {
-      showStatus("Vul eerst een productnaam en hoeveelheid in.", "#b91c1c");
-      return;
+      config = {
+        osName: newOsName,
+        pinEnabled: pinEnabled,
+        pinCode: rawPin || "1234",
+        apps: draftApps.map((a, i) => ({
+          name: (a.name || "").trim() || ("PWA " + (i + 1)),
+          sub: (a.sub || "").trim(),
+          icon: (a.icon || "").trim() || "📱",
+          color: a.color || "#38bdf8",
+          url: (a.url || "").trim()
+        }))
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+      renderDesktop();
+      closeSettings();
     }
 
-    const factorTo100 = 100 / amount;
-    const payload = {
-      action: "add_nevo",
-      naam: name,
-      categorie: "Eigen toevoeging",
-      kalium: Math.round((parseFloat(document.getElementById("kalium").value) || 0) * factorTo100),
-      fosfaat: Math.round((parseFloat(document.getElementById("fosfaat").value) || 0) * factorTo100),
-      natrium: Math.round((parseFloat(document.getElementById("natrium").value) || 0) * factorTo100),
-      eiwitten: Number(((parseFloat(document.getElementById("eiwitten").value) || 0) * factorTo100).toFixed(1)),
-      bron: "Eigen NEVO-invoer"
-    };
-
-    try {
-      await fetch(url, {
-        method: "POST",
-        mode: "no-cors",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-      });
-      nevoDatabase.push(payload);
-      document.getElementById("nevoCountBadge").textContent = `${nevoDatabase.length} NEVO-producten`;
-      showStatus(`"${name}" (per 100g) toegevoegd aan jouw NEVO-tabblad!`, "#2e6f40");
-    } catch (err) {
-      showStatus("Opslaan in NEVO mislukt: " + err.message, "#b91c1c");
-    }
-  }
-
-  async function saveNewEntry() {
-    const url = getWebhookUrl();
-    if (!url) {
-      showStatus("Stel eerst je Google Apps Script URL in.", "#b91c1c");
-      return;
-    }
-
-    const foodName = document.getElementById("foodName").value.trim();
-    if (!foodName) {
-      showStatus("Vul eerst een voedingsmiddel in.", "#b91c1c");
-      return;
-    }
-
-    const payload = {
-      action: "add",
-      datum: cleanDateText(document.getElementById("dateInput").value),
-      tijdstip: cleanTimeText(document.getElementById("timeInput").value),
-      voedingsmiddel: foodName,
-      hoeveelheid: parseFloat(document.getElementById("amount").value) || 0,
-      kalium: parseFloat(document.getElementById("kalium").value) || 0,
-      fosfaat: parseFloat(document.getElementById("fosfaat").value) || 0,
-      natrium: parseFloat(document.getElementById("natrium").value) || 0,
-      eiwitten: parseFloat(document.getElementById("eiwitten").value) || 0,
-      bron: document.getElementById("notes").value.trim() || "NEVO (RIVM)"
-    };
-
-    const btn = document.getElementById("saveBtn");
-    btn.disabled = true;
-    btn.textContent = "Opslaan...";
-
-    try {
-      await fetch(url, {
-        method: "POST",
-        mode: "no-cors",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-      });
-
-      showStatus("Opgeslagen in je Google Spreadsheet!", "#006B5E");
-      document.getElementById("foodName").value = "";
-      document.getElementById("searchQuery").value = "";
-      setTimeout(loadAllData, 900);
-    } catch (err) {
-      showStatus("Opslaan mislukt: " + err.message, "#b91c1c");
-    } finally {
-      btn.disabled = false;
-      btn.textContent = "Opslaan in Google Spreadsheet";
-    }
-  }
-
-  async function loadAllData() {
-    const url = getWebhookUrl();
-    const tbody = document.getElementById("entriesBody");
-    if (!url) return;
-
-    try {
-      const data = await fetchWithTimeout(`${url}?action=init&t=${Date.now()}`, 8000);
-      if (data && data.status === "success") {
-        entriesCache = (data.entries || []).map(e => ({
-          ...e,
-          datum: cleanDateText(e.datum),
-          tijdstip: cleanTimeText(e.tijdstip)
-        }));
-        if (Array.isArray(data.nevo) && data.nevo.length > 0) {
-          nevoDatabase = data.nevo;
-        }
-        document.getElementById("nevoCountBadge").textContent = `${nevoDatabase.length} NEVO-producten`;
-        renderEntries();
-        renderDailyTotalsAndCharts();
+    function exportBackup() {
+      const data = JSON.stringify(config);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(data).then(() => {
+          alert("Instellingen zijn naar het klembord gekopieerd!");
+        }).catch(() => {
+          prompt("Kopieer deze tekst als reservekopie:", data);
+        });
       } else {
-        tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; color: var(--danger);">Kon gegevens niet laden: ${escapeHtml(data.message || "Onbekende fout")}</td></tr>`;
+        prompt("Kopieer deze tekst als reservekopie:", data);
       }
-    } catch (err) {
-      document.getElementById("nevoCountBadge").textContent = `${nevoDatabase.length} basisproducten`;
-      tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; color: var(--muted);">Overzicht kon niet worden opgehaald. Controleer of je Apps Script opnieuw is geïmplementeerd.</td></tr>`;
     }
-  }
 
-  function computeDailyTotals(entries) {
-    const map = new Map();
-    for (const e of entries) {
-      const d = cleanDateText(e.datum) || "Onbekend";
-      if (!map.has(d)) {
-        map.set(d, { datum: d, count: 0, kalium: 0, fosfaat: 0, natrium: 0, eiwitten: 0 });
+    function importBackup() {
+      const pasted = prompt("Plak hier de gekopieerde instellingen-tekst:");
+      if (!pasted) return;
+      try {
+        const parsed = JSON.parse(pasted);
+        if (parsed && Array.isArray(parsed.apps)) {
+          config = {
+            osName: parsed.osName || "L. Wagt OS",
+            pinEnabled: Boolean(parsed.pinEnabled),
+            pinCode: parsed.pinCode || "1234",
+            apps: parsed.apps
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+          document.getElementById("os-name-input").value = config.osName;
+          document.getElementById("pin-enabled-input").checked = config.pinEnabled;
+          document.getElementById("pin-code-input").value = config.pinCode;
+          draftApps = JSON.parse(JSON.stringify(config.apps));
+          renderSettingsForm();
+          renderDesktop();
+          alert("Instellingen hersteld!");
+        } else {
+          alert("Ongeldige gegevens.");
+        }
+      } catch (e) {
+        alert("Kon tekst niet lezen.");
       }
-      const item = map.get(d);
-      item.count += 1;
-      item.kalium += Number(e.kalium) || 0;
-      item.fosfaat += Number(e.fosfaat) || 0;
-      item.natrium += Number(e.natrium) || 0;
-      item.eiwitten += Number(e.eiwitten) || 0;
-    }
-    return Array.from(map.values())
-      .sort((a, b) => a.datum.localeCompare(b.datum))
-      .map(t => ({
-        datum: t.datum,
-        count: t.count,
-        kalium: Math.round(t.kalium),
-        fosfaat: Math.round(t.fosfaat),
-        natrium: Math.round(t.natrium),
-        eiwitten: Number(t.eiwitten.toFixed(1))
-      }));
-  }
-
-  function renderDailyTotalsAndCharts() {
-    dailyTotalsCache = computeDailyTotals(entriesCache);
-    const tbody = document.getElementById("dailyTotalsBody");
-    const countEl = document.getElementById("dailyTotalsCount");
-    countEl.textContent = `${dailyTotalsCache.length} ${dailyTotalsCache.length === 1 ? "dag" : "dagen"}`;
-
-    if (!dailyTotalsCache.length) {
-      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color: var(--muted);">Nog geen dagtotalen beschikbaar.</td></tr>`;
-    } else {
-      tbody.innerHTML = dailyTotalsCache.map(t => `
-        <tr>
-          <td><strong>${escapeHtml(t.datum)}</strong></td>
-          <td class="num">${t.count}</td>
-          <td class="num">${t.kalium}</td>
-          <td class="num">${t.fosfaat}</td>
-          <td class="num">${t.natrium}</td>
-          <td class="num">${t.eiwitten.toFixed(1)}</td>
-        </tr>
-      `).join("");
     }
 
-    renderDailyCharts(dailyTotalsCache);
-  }
-
-  function renderDailyCharts(totalsArg) {
-    const totals = totalsArg || (dailyTotalsCache.length ? dailyTotalsCache : computeDailyTotals(entriesCache));
-    const chartType = document.getElementById("chartTypeSelect").value || "bar";
-
-    drawDailyTotalChart("chartKalium", totals, "kalium", "Totaal/dag", "#006B5E", chartType, 0);
-    drawDailyTotalChart("chartFosfaat", totals, "fosfaat", "Totaal/dag", "#1d4ed8", chartType, 0);
-    drawDailyTotalChart("chartNatrium", totals, "natrium", "Totaal/dag", "#b45309", chartType, 0);
-    drawDailyTotalChart("chartEiwitten", totals, "eiwitten", "Totaal/dag", "#0f766e", chartType, 1);
-  }
-
-  function drawDailyTotalChart(canvasId, dailyTotals, field, seriesLabel, color, chartType, decimals) {
-    const canvas = document.getElementById(canvasId);
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    const w = canvas.width;
-    const h = canvas.height;
-
-    ctx.clearRect(0, 0, w, h);
-
-    const padLeft = 48;
-    const padRight = 16;
-    const padTop = 24;
-    const padBottom = 38;
-    const plotW = w - padLeft - padRight;
-    const plotH = h - padTop - padBottom;
-
-    ctx.fillStyle = color;
-    ctx.font = "bold 11px sans-serif";
-    ctx.textAlign = "right";
-    ctx.fillText(seriesLabel, w - padRight, 13);
-
-    ctx.strokeStyle = "#cbd5e1";
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(padLeft, padTop);
-    ctx.lineTo(padLeft, padTop + plotH);
-    ctx.lineTo(padLeft + plotW, padTop + plotH);
-    ctx.stroke();
-
-    if (!dailyTotals.length) {
-      ctx.fillStyle = "#64748b";
-      ctx.font = "12px sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText("Geen dagtotalen voor grafiek", padLeft + plotW / 2, padTop + plotH / 2);
-      return;
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
 
-    const values = dailyTotals.map(t => Number(t[field]) || 0);
-    const maxVal = Math.max(...values, 1);
-
-    ctx.font = "11px sans-serif";
-    ctx.fillStyle = "#475569";
-    ctx.textAlign = "right";
-    for (let i = 0; i <= 4; i++) {
-      const ratio = i / 4;
-      const y = padTop + plotH - ratio * plotH;
-      const val = maxVal * ratio;
-      ctx.strokeStyle = i === 0 ? "#cbd5e1" : "#e2e8f0";
-      ctx.beginPath();
-      ctx.moveTo(padLeft, y);
-      ctx.lineTo(padLeft + plotW, y);
-      ctx.stroke();
-      ctx.fillText(decimals > 0 ? val.toFixed(decimals) : Math.round(val), padLeft - 6, y + 4);
+    function escapeAttr(str) {
+      return String(str).replace(/"/g, "&quot;");
     }
 
-    const stepX = plotW / dailyTotals.length;
-    const pts = dailyTotals.map((t, idx) => {
-      const totalVal = Number(t[field]) || 0;
-      const x = padLeft + idx * stepX + stepX / 2;
-      const y = padTop + plotH - (totalVal / maxVal) * plotH;
-      return { x, y, totalVal, label: shortChartLabel(t.datum) };
-    });
+    // Klok en datum bijwerken
+    function updateClock() {
+      const now = new Date();
+      document.getElementById("clock-display").textContent =
+        now.toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" });
+      document.getElementById("date-display").textContent =
+        now.toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long" });
+    }
+    updateClock();
+    setInterval(updateClock, 10000);
 
-    if (chartType === "line") {
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      pts.forEach((p, idx) => {
-        if (idx === 0) ctx.moveTo(p.x, p.y);
-        else ctx.lineTo(p.x, p.y);
-      });
-      ctx.stroke();
-
-      pts.forEach(p => {
-        ctx.fillStyle = color;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = "#1e293b";
-        ctx.font = "bold 10px sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText(decimals > 0 ? p.totalVal.toFixed(decimals) : Math.round(p.totalVal), p.x, p.y - 7);
-      });
-    } else {
-      const barW = Math.min(34, Math.max(10, stepX * 0.58));
-      pts.forEach(p => {
-        const barH = Math.max(2, (padTop + plotH) - p.y);
-        ctx.fillStyle = color;
-        ctx.fillRect(p.x - barW / 2, p.y, barW, barH);
-
-        ctx.fillStyle = "#1e293b";
-        ctx.font = "bold 10px sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText(decimals > 0 ? p.totalVal.toFixed(decimals) : Math.round(p.totalVal), p.x, p.y - 4);
-      });
+    // Eerste weergave + direct vergrendelen als pincode aanstaat
+    renderDesktop();
+    if (config.pinEnabled) {
+      lockOS();
     }
 
-    ctx.fillStyle = "#475569";
-    ctx.font = "10px sans-serif";
-    ctx.textAlign = "center";
-    pts.forEach(p => {
-      ctx.fillText(p.label, p.x, padTop + plotH + 15);
-    });
-  }
-
-  function renderEntries() {
-    const tbody = document.getElementById("entriesBody");
-    const countEl = document.getElementById("overviewCount");
-    countEl.textContent = `${entriesCache.length} ${entriesCache.length === 1 ? "regel" : "regels"} in Google Sheets`;
-
-    if (!entriesCache.length) {
-      tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; color: var(--muted);">Nog geen invoerregels gevonden.</td></tr>`;
-      return;
+    // Service Worker registreren
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js");
     }
-
-    tbody.innerHTML = entriesCache.map(entry => {
-      const isEditing = editingRowNumber === entry.rowNumber;
-      if (isEditing) {
-        return `
-          <tr data-row="${entry.rowNumber}">
-            <td><input type="date" id="edit-datum-${entry.rowNumber}" value="${escapeAttr(cleanDateText(entry.datum))}"></td>
-            <td><input type="time" id="edit-tijd-${entry.rowNumber}" value="${escapeAttr(cleanTimeText(entry.tijdstip))}"></td>
-            <td><input type="text" id="edit-naam-${entry.rowNumber}" value="${escapeAttr(entry.voedingsmiddel)}"></td>
-            <td class="num"><input type="number" id="edit-hoev-${entry.rowNumber}" value="${entry.hoeveelheid}" step="1"></td>
-            <td class="num"><input type="number" id="edit-k-${entry.rowNumber}" value="${entry.kalium}" step="1"></td>
-            <td class="num"><input type="number" id="edit-p-${entry.rowNumber}" value="${entry.fosfaat}" step="1"></td>
-            <td class="num"><input type="number" id="edit-na-${entry.rowNumber}" value="${entry.natrium}" step="1"></td>
-            <td class="num"><input type="number" id="edit-eiwit-${entry.rowNumber}" value="${entry.eiwitten}" step="0.1"></td>
-            <td><input type="text" id="edit-bron-${entry.rowNumber}" value="${escapeAttr(entry.bron)}"></td>
-            <td class="no-print">
-              <div class="action-btns">
-                <button type="button" class="sm" onclick="saveRow(${entry.rowNumber})">Opslaan</button>
-                <button type="button" class="secondary sm" onclick="cancelEdit()">Annuleer</button>
-              </div>
-            </td>
-          </tr>
-        `;
-      }
-
-      return `
-        <tr data-row="${entry.rowNumber}">
-          <td>${escapeHtml(cleanDateText(entry.datum))}</td>
-          <td>${escapeHtml(cleanTimeText(entry.tijdstip))}</td>
-          <td>${escapeHtml(entry.voedingsmiddel)}</td>
-          <td class="num">${entry.hoeveelheid}</td>
-          <td class="num">${entry.kalium}</td>
-          <td class="num">${entry.fosfaat}</td>
-          <td class="num">${entry.natrium}</td>
-          <td class="num">${Number(entry.eiwitten).toFixed(1)}</td>
-          <td>${escapeHtml(entry.bron)}</td>
-          <td class="no-print">
-            <div class="action-btns">
-              <button type="button" class="secondary sm" onclick="startEdit(${entry.rowNumber})">Bewerk</button>
-              <button type="button" class="danger sm" onclick="deleteRow(${entry.rowNumber})">Delete</button>
-            </div>
-          </td>
-        </tr>
-      `;
-    }).join("");
-  }
-
-  function startEdit(rowNumber) {
-    editingRowNumber = rowNumber;
-    renderEntries();
-  }
-
-  function cancelEdit() {
-    editingRowNumber = null;
-    renderEntries();
-  }
-
-  async function saveRow(rowNumber) {
-    const url = getWebhookUrl();
-    const payload = {
-      action: "update",
-      rowNumber: rowNumber,
-      datum: cleanDateText(document.getElementById(`edit-datum-${rowNumber}`).value),
-      tijdstip: cleanTimeText(document.getElementById(`edit-tijd-${rowNumber}`).value),
-      voedingsmiddel: document.getElementById(`edit-naam-${rowNumber}`).value.trim(),
-      hoeveelheid: parseFloat(document.getElementById(`edit-hoev-${rowNumber}`).value) || 0,
-      kalium: parseFloat(document.getElementById(`edit-k-${rowNumber}`).value) || 0,
-      fosfaat: parseFloat(document.getElementById(`edit-p-${rowNumber}`).value) || 0,
-      natrium: parseFloat(document.getElementById(`edit-na-${rowNumber}`).value) || 0,
-      eiwitten: parseFloat(document.getElementById(`edit-eiwit-${rowNumber}`).value) || 0,
-      bron: document.getElementById(`edit-bron-${rowNumber}`).value.trim()
-    };
-
-    try {
-      await fetch(url, {
-        method: "POST",
-        mode: "no-cors",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-      });
-
-      editingRowNumber = null;
-      showStatus(`Regel ${rowNumber} bijgewerkt in dezelfde regel!`, "#006B5E");
-      setTimeout(loadAllData, 900);
-    } catch (err) {
-      showStatus("Bijwerken mislukt: " + err.message, "#b91c1c");
-    }
-  }
-
-  async function deleteRow(rowNumber) {
-    const url = getWebhookUrl();
-    try {
-      await fetch(url, {
-        method: "POST",
-        mode: "no-cors",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "delete", rowNumber: rowNumber })
-      });
-
-      if (editingRowNumber === rowNumber) editingRowNumber = null;
-      showStatus("Regel verwijderd uit Google Spreadsheet.", "#006B5E");
-      setTimeout(loadAllData, 900);
-    } catch (err) {
-      showStatus("Verwijderen mislukt: " + err.message, "#b91c1c");
-    }
-  }
-
-  function exportPdf() {
-    window.print();
-  }
-
-  function showStatus(msg, color) {
-    const el = document.getElementById("statusMsg");
-    el.textContent = msg;
-    el.style.color = color;
-    setTimeout(() => { el.textContent = ""; }, 5000);
-  }
-
-  function escapeHtml(str) {
-    return String(str || "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
-
-  function escapeAttr(str) {
-    return escapeHtml(str).replace(/'/g, "&#39;");
-  }
-</script>
+  </script>
 </body>
 </html>
