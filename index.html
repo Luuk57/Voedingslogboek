@@ -92,7 +92,7 @@
     <label for="searchQuery">1. Zoek voedingsmiddel + hoeveelheid op internet</label>
     <div class="row mb-12">
       <div style="flex: 3;">
-        <input type="text" id="searchQuery" placeholder="Bijv. 150g banaan, 200 ml halfvolle melk, kipfilet..." onkeydown="if(event.key==='Enter') searchAndFill()">
+        <input type="text" id="searchQuery" placeholder="Bijv. 200g Griekse yoghurt, 150g banaan, kipfilet..." onkeydown="if(event.key==='Enter') searchAndFill()">
       </div>
       <div style="flex: 1; min-width: 110px;">
         <button type="button" id="searchBtn" class="full-btn" onclick="searchAndFill()">Zoek</button>
@@ -196,15 +196,15 @@
 <script>
   const DEFAULT_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbxuOKEiw-ljUHQoZFfGtklwZbzZd9Pyv_8PJVqMeR5YlPiqN0TA8csFoev5_9OBIge6yA/exec";
 
-  // Basis referentiewaarden per 100g/ml als aanvulling wanneer labels geen kalium/fosfaat tonen
   const LOCAL_REFERENCE_PER_100 = [
+    { keys: ["griekse yoghurt", "greek yogurt"], kalium: 141, fosfaat: 135, natrium: 36, eiwitten: 9.0 },
     { keys: ["banaan"], kalium: 358, fosfaat: 22, natrium: 1, eiwitten: 1.1 },
     { keys: ["appel"], kalium: 107, fosfaat: 11, natrium: 1, eiwitten: 0.3 },
     { keys: ["aardappel", "aardappelen"], kalium: 421, fosfaat: 57, natrium: 6, eiwitten: 2.0 },
     { keys: ["halfvolle melk", "melk halfvol"], kalium: 150, fosfaat: 95, natrium: 43, eiwitten: 3.5 },
     { keys: ["volle melk", "melk vol"], kalium: 150, fosfaat: 93, natrium: 43, eiwitten: 3.4 },
     { keys: ["halfvolle yoghurt", "yoghurt halfvol"], kalium: 160, fosfaat: 95, natrium: 45, eiwitten: 3.8 },
-    { keys: ["griekse yoghurt"], kalium: 141, fosfaat: 135, natrium: 36, eiwitten: 9.0 },
+    { keys: ["yoghurt"], kalium: 155, fosfaat: 105, natrium: 42, eiwitten: 4.2 },
     { keys: ["kipfilet"], kalium: 380, fosfaat: 220, natrium: 70, eiwitten: 23.0 },
     { keys: ["zalm"], kalium: 363, fosfaat: 252, natrium: 59, eiwitten: 20.4 },
     { keys: ["rijst"], kalium: 35, fosfaat: 43, natrium: 1, eiwitten: 2.7 },
@@ -249,7 +249,6 @@
     loadEntries();
   }
 
-  // Haalt optioneel een hoeveelheid uit de zoektekst, bijv. "150g banaan" -> amount=150, term="banaan"
   function parseQueryAndAmount(rawInput) {
     const match = rawInput.match(/^\s*(\d+(?:[.,]\d+)?)\s*(g|gr|gram|ml|l)?\s+(.+)$/i);
     if (!match) {
@@ -274,6 +273,18 @@
     return null;
   }
 
+  async function fetchWithTimeout(url, timeoutMs = 6000) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const response = await fetch(url, { signal: controller.signal });
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      return await response.json();
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   async function searchAndFill() {
     const raw = document.getElementById("searchQuery").value.trim();
     if (!raw) return;
@@ -290,19 +301,37 @@
     resultsList.innerHTML = "<li>Zoeken op internet...</li>";
     resultsList.classList.remove("hidden");
 
+    const endpoints = [
+      `https://nl.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(term)}&search_simple=1&action=process&json=1&page_size=12&fields=product_name,product_name_nl,brands,nutriments`,
+      `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(term)}&search_simple=1&action=process&json=1&page_size=12&fields=product_name,product_name_nl,brands,nutriments`
+    ];
+
     try {
-      const url = `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(term)}&search_simple=1&action=process&json=1&page_size=12&fields=product_name,product_name_nl,brands,nutriments`;
-      const response = await fetch(url);
-      const data = await response.json();
+      let data = null;
+      let lastErr = null;
+
+      for (const ep of endpoints) {
+        try {
+          data = await fetchWithTimeout(ep, 6000);
+          if (data && Array.isArray(data.products)) break;
+        } catch (e) {
+          lastErr = e;
+        }
+      }
+
+      if (!data || !Array.isArray(data.products)) {
+        throw lastErr || new Error("Geen reactie van database");
+      }
 
       resultsList.innerHTML = "";
-      const products = (data.products || []).filter(p => p.product_name_nl || p.product_name);
+      const products = data.products.filter(p => p.product_name_nl || p.product_name);
 
       if (products.length === 0) {
         const ref = findLocalReference(term);
         if (ref) {
           selectProduct(term, ref.kalium, ref.fosfaat, ref.natrium, ref.eiwitten, "Referentietabel");
           resultsList.classList.add("hidden");
+          showStatus("Geen Open Food Facts-treffer; waarden uit referentietabel ingevuld.", "#006B5E");
           return;
         }
         resultsList.innerHTML = "<li>Geen resultaten gevonden. Vul de naam en waarden handmatig in.</li>";
@@ -330,7 +359,8 @@
         if (pMg === 0 && ref && ref.fosfaat) { pMg = ref.fosfaat; sourceLabel = "OFF + Referentie"; }
         if (naMg === 0 && ref && ref.natrium) { naMg = ref.natrium; }
 
-        const factor = (parseFloat(document.getElementById("amount").value) || 100) / 100;
+        const currentAmt = parseFloat(document.getElementById("amount").value) || 100;
+        const factor = currentAmt / 100;
         const previewK = Math.round(kMg * factor);
         const previewP = Math.round(pMg * factor);
         const previewNa = Math.round(naMg * factor);
@@ -339,12 +369,19 @@
         const li = document.createElement("li");
         li.innerHTML = `<strong>${escapeHtml(fullName)}</strong>
           <small>Per 100g: K ${kMg}mg | P ${pMg}mg | Na ${naMg}mg | Eiwit ${Number(prot).toFixed(1)}g</small>
-          <small style="color: var(--primary); font-weight: 600;">Voor ${escapeHtml(String(document.getElementById("amount").value))}g/ml: K ${previewK}mg | P ${previewP}mg | Na ${previewNa}mg | Eiwit ${previewProt}g</small>`;
+          <small style="color: var(--primary); font-weight: 600;">Voor ${escapeHtml(String(currentAmt))}g/ml: K ${previewK}mg | P ${previewP}mg | Na ${previewNa}mg | Eiwit ${previewProt}g</small>`;
         li.onclick = () => selectProduct(fullName, kMg, pMg, naMg, prot, sourceLabel);
         resultsList.appendChild(li);
       });
     } catch (err) {
-      resultsList.innerHTML = "<li>Fout bij ophalen van gegevens. Controleer je internetverbinding.</li>";
+      const ref = findLocalReference(term);
+      if (ref) {
+        selectProduct(term, ref.kalium, ref.fosfaat, ref.natrium, ref.eiwitten, "Referentietabel (fallback)");
+        resultsList.classList.add("hidden");
+        showStatus("Externe zoekserver reageerde niet op tijd; referentiewaarden zijn ingevuld.", "#006B5E");
+      } else {
+        resultsList.innerHTML = `<li>Zoekserver reageerde niet (${escapeHtml(err.message)}). Vul de waarden handmatig in.</li>`;
+      }
     } finally {
       btn.disabled = false;
       btn.textContent = "Zoek";
@@ -438,8 +475,7 @@
     if (!url) return;
 
     try {
-      const res = await fetch(`${url}?action=list&t=${Date.now()}`);
-      const data = await res.json();
+      const data = await fetchWithTimeout(`${url}?action=list&t=${Date.now()}`, 8000);
       if (data && data.status === "success") {
         entriesCache = data.entries || [];
         renderEntries();
@@ -575,7 +611,7 @@
     const el = document.getElementById("statusMsg");
     el.textContent = msg;
     el.style.color = color;
-    setTimeout(() => { el.textContent = ""; }, 4000);
+    setTimeout(() => { el.textContent = ""; }, 5000);
   }
 
   function escapeHtml(str) {
