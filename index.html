@@ -20,14 +20,14 @@
     }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; }
-    .container { max-width: 960px; margin: 0 auto; }
+    .container { max-width: 980px; margin: 0 auto; }
     header { background: var(--primary); color: white; padding: 16px 20px; border-radius: 14px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
     header h1 { margin: 0; font-size: 1.3rem; }
     header p { margin: 4px 0 0; font-size: 0.85rem; opacity: 0.92; }
     .card { background: var(--card); border-radius: 14px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 14px; }
     label { display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 6px; color: var(--text); }
-    input { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.98rem; background: #fff; color: var(--text); }
-    input:focus { outline: none; border-color: var(--primary); }
+    input, select { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.98rem; background: #fff; color: var(--text); }
+    input:focus, select:focus { outline: none; border-color: var(--primary); }
     .mb-12 { margin-bottom: 12px; }
     .row { display: flex; gap: 10px; flex-wrap: wrap; }
     .row > div { flex: 1; min-width: 140px; }
@@ -49,9 +49,9 @@
     .hidden { display: none; }
     details summary { cursor: pointer; font-size: 0.85rem; color: var(--muted); font-weight: 600; }
 
-    .overview-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
-    .overview-header h2 { margin: 0; font-size: 1.15rem; }
-    .overview-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .section-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+    .section-header h2 { margin: 0; font-size: 1.15rem; }
+    .section-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
     th, td { padding: 9px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
@@ -60,10 +60,15 @@
     td input { padding: 6px 8px; font-size: 0.88rem; min-width: 72px; }
     .action-btns { display: flex; gap: 6px; white-space: nowrap; }
 
+    .chart-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 14px; }
+    .chart-box { border: 1px solid var(--border); border-radius: 10px; padding: 12px; background: #fafcfc; }
+    .chart-box h3 { margin: 0 0 8px; font-size: 0.98rem; color: var(--primary); }
+    canvas.daily-chart { width: 100%; height: 210px; display: block; }
+
     @media print {
       body { background: #fff; padding: 0; }
       .no-print { display: none !important; }
-      .card { box-shadow: none; border: 1px solid #ccc; }
+      .card { box-shadow: none; border: 1px solid #ccc; break-inside: avoid; }
     }
   </style>
 </head>
@@ -157,13 +162,75 @@
     <div id="statusMsg" class="status"></div>
   </div>
 
+  <!-- Totalen per dag -->
+  <div class="card" id="dailyTotalsCard">
+    <div class="section-header">
+      <div>
+        <h2>Totalen per dag</h2>
+        <small id="dailyTotalsCount" style="color: var(--muted);"></small>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Datum</th>
+            <th class="num">Regels</th>
+            <th class="num">Totaal Kalium (mg)</th>
+            <th class="num">Totaal Fosfaat (mg)</th>
+            <th class="num">Totaal Natrium (mg)</th>
+            <th class="num">Totaal Eiwitten (g)</th>
+          </tr>
+        </thead>
+        <tbody id="dailyTotalsBody">
+          <tr><td colspan="6" style="text-align:center; color: var(--muted);">Dagtotalen laden...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Grafieken per dag -->
+  <div class="card" id="chartsCard">
+    <div class="section-header">
+      <div>
+        <h2>Grafieken per dag</h2>
+        <small style="color: var(--muted);">Dagelijkse waarden per datum</small>
+      </div>
+      <div class="section-actions no-print" style="min-width: 180px;">
+        <select id="chartTypeSelect" onchange="renderDailyCharts()">
+          <option value="bar">Staafdiagram</option>
+          <option value="line">Lijndiagram</option>
+        </select>
+      </div>
+    </div>
+    <div class="chart-grid">
+      <div class="chart-box">
+        <h3>Kalium per dag (mg)</h3>
+        <canvas id="chartKalium" class="daily-chart" width="440" height="210"></canvas>
+      </div>
+      <div class="chart-box">
+        <h3>Fosfaat per dag (mg)</h3>
+        <canvas id="chartFosfaat" class="daily-chart" width="440" height="210"></canvas>
+      </div>
+      <div class="chart-box">
+        <h3>Natrium per dag (mg)</h3>
+        <canvas id="chartNatrium" class="daily-chart" width="440" height="210"></canvas>
+      </div>
+      <div class="chart-box">
+        <h3>Eiwitten per dag (g)</h3>
+        <canvas id="chartEiwitten" class="daily-chart" width="440" height="210"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Overzicht Invoer met Bewerk, Opslaan en Delete -->
   <div class="card" id="overviewCard">
-    <div class="overview-header">
+    <div class="section-header">
       <div>
         <h2>Overzicht Invoer</h2>
         <small id="overviewCount" style="color: var(--muted);"></small>
       </div>
-      <div class="overview-actions no-print">
+      <div class="section-actions no-print">
         <button type="button" class="secondary sm" onclick="loadEntries()">Vernieuwen</button>
         <button type="button" class="sm" onclick="exportPdf()">PDF</button>
       </div>
@@ -479,12 +546,168 @@
       if (data && data.status === "success") {
         entriesCache = data.entries || [];
         renderEntries();
+        renderDailyTotalsAndCharts();
       } else {
         tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; color: var(--danger);">Kon overzicht niet laden: ${escapeHtml(data.message || "Onbekende fout")}</td></tr>`;
       }
     } catch (err) {
       tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; color: var(--muted);">Overzicht kon niet worden opgehaald. Controleer of je Apps Script opnieuw is geïmplementeerd.</td></tr>`;
     }
+  }
+
+  function computeDailyTotals(entries) {
+    const map = new Map();
+    for (const e of entries) {
+      const d = e.datum || "Onbekend";
+      if (!map.has(d)) {
+        map.set(d, { datum: d, count: 0, kalium: 0, fosfaat: 0, natrium: 0, eiwitten: 0 });
+      }
+      const item = map.get(d);
+      item.count += 1;
+      item.kalium += Number(e.kalium) || 0;
+      item.fosfaat += Number(e.fosfaat) || 0;
+      item.natrium += Number(e.natrium) || 0;
+      item.eiwitten += Number(e.eiwitten) || 0;
+    }
+    return Array.from(map.values()).sort((a, b) => a.datum.localeCompare(b.datum));
+  }
+
+  function renderDailyTotalsAndCharts() {
+    const totals = computeDailyTotals(entriesCache);
+    const tbody = document.getElementById("dailyTotalsBody");
+    const countEl = document.getElementById("dailyTotalsCount");
+    countEl.textContent = `${totals.length} ${totals.length === 1 ? "dag" : "dagen"}`;
+
+    if (!totals.length) {
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color: var(--muted);">Nog geen dagtotalen beschikbaar.</td></tr>`;
+    } else {
+      tbody.innerHTML = totals.map(t => `
+        <tr>
+          <td><strong>${escapeHtml(t.datum)}</strong></td>
+          <td class="num">${t.count}</td>
+          <td class="num">${Math.round(t.kalium)}</td>
+          <td class="num">${Math.round(t.fosfaat)}</td>
+          <td class="num">${Math.round(t.natrium)}</td>
+          <td class="num">${t.eiwitten.toFixed(1)}</td>
+        </tr>
+      `).join("");
+    }
+
+    renderDailyCharts(totals);
+  }
+
+  function renderDailyCharts(totalsArg) {
+    const totals = totalsArg || computeDailyTotals(entriesCache);
+    const chartType = document.getElementById("chartTypeSelect").value || "bar";
+
+    drawNutrientChart("chartKalium", totals, "kalium", "#006B5E", chartType, 0);
+    drawNutrientChart("chartFosfaat", totals, "fosfaat", "#1d4ed8", chartType, 0);
+    drawNutrientChart("chartNatrium", totals, "natrium", "#b45309", chartType, 0);
+    drawNutrientChart("chartEiwitten", totals, "eiwitten", "#0f766e", chartType, 1);
+  }
+
+  function drawNutrientChart(canvasId, totals, field, color, chartType, decimals) {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const w = canvas.width;
+    const h = canvas.height;
+
+    ctx.clearRect(0, 0, w, h);
+
+    const padLeft = 46;
+    const padRight = 16;
+    const padTop = 18;
+    const padBottom = 38;
+    const plotW = w - padLeft - padRight;
+    const plotH = h - padTop - padBottom;
+
+    // Assen
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(padLeft, padTop);
+    ctx.lineTo(padLeft, padTop + plotH);
+    ctx.lineTo(padLeft + plotW, padTop + plotH);
+    ctx.stroke();
+
+    if (!totals.length) {
+      ctx.fillStyle = "#64748b";
+      ctx.font = "12px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Geen data voor grafiek", padLeft + plotW / 2, padTop + plotH / 2);
+      return;
+    }
+
+    const values = totals.map(t => Number(t[field]) || 0);
+    const maxVal = Math.max(...values, 1);
+
+    // Horizontale hulplijnen + Y-labels
+    ctx.font = "11px sans-serif";
+    ctx.fillStyle = "#475569";
+    ctx.textAlign = "right";
+    for (let i = 0; i <= 4; i++) {
+      const ratio = i / 4;
+      const y = padTop + plotH - ratio * plotH;
+      const val = maxVal * ratio;
+      ctx.strokeStyle = i === 0 ? "#cbd5e1" : "#e2e8f0";
+      ctx.beginPath();
+      ctx.moveTo(padLeft, y);
+      ctx.lineTo(padLeft + plotW, y);
+      ctx.stroke();
+      ctx.fillText(decimals > 0 ? val.toFixed(decimals) : Math.round(val), padLeft - 6, y + 4);
+    }
+
+    const stepX = plotW / totals.length;
+    const pts = totals.map((t, idx) => {
+      const v = Number(t[field]) || 0;
+      const x = padLeft + idx * stepX + stepX / 2;
+      const y = padTop + plotH - (v / maxVal) * plotH;
+      return { x, y, v, label: t.datum.slice(5) };
+    });
+
+    if (chartType === "line") {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      pts.forEach((p, idx) => {
+        if (idx === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      });
+      ctx.stroke();
+
+      pts.forEach(p => {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#1e293b";
+        ctx.font = "10px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(decimals > 0 ? p.v.toFixed(decimals) : Math.round(p.v), p.x, p.y - 7);
+      });
+    } else {
+      const barW = Math.min(34, Math.max(10, stepX * 0.58));
+      pts.forEach(p => {
+        const barH = Math.max(2, (padTop + plotH) - p.y);
+        ctx.fillStyle = color;
+        ctx.fillRect(p.x - barW / 2, p.y, barW, barH);
+
+        ctx.fillStyle = "#1e293b";
+        ctx.font = "10px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(decimals > 0 ? p.v.toFixed(decimals) : Math.round(p.v), p.x, p.y - 4);
+      });
+    }
+
+    // X-as datums (MM-DD)
+    ctx.fillStyle = "#475569";
+    ctx.font = "10px sans-serif";
+    ctx.textAlign = "center";
+    pts.forEach(p => {
+      ctx.fillText(p.label, p.x, padTop + plotH + 15);
+    });
   }
 
   function renderEntries() {
