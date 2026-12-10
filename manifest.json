@@ -1,0 +1,16 @@
+{
+  "name": "Voedingswaarden Tracker",
+  "short_name": "Voeding",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f5f7f8",
+  "theme_color": "#006B5E",
+  "description": "Zoek kalium, fosfaat, natrium en eiwitten op en sla ze op in Google Sheets.",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/2921/2921822.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
