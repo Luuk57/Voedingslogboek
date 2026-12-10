@@ -63,7 +63,7 @@
     .chart-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 14px; }
     .chart-box { border: 1px solid var(--border); border-radius: 10px; padding: 12px; background: #fafcfc; }
     .chart-box h3 { margin: 0 0 8px; font-size: 0.98rem; color: var(--primary); }
-    canvas.daily-chart { width: 100%; height: 210px; display: block; }
+    canvas.daily-chart { width: 100%; height: 215px; display: block; }
 
     @media print {
       body { background: #fff; padding: 0; }
@@ -189,12 +189,12 @@
     </div>
   </div>
 
-  <!-- Grafieken per dag -->
+  <!-- Grafieken van de totalen per dag -->
   <div class="card" id="chartsCard">
     <div class="section-header">
       <div>
-        <h2>Grafieken per dag</h2>
-        <small style="color: var(--muted);">Dagelijkse waarden per datum</small>
+        <h2>Grafiek — Totalen per dag</h2>
+        <small style="color: var(--muted);">Opgetelde dagwaarden per datum</small>
       </div>
       <div class="section-actions no-print" style="min-width: 180px;">
         <select id="chartTypeSelect" onchange="renderDailyCharts()">
@@ -205,20 +205,20 @@
     </div>
     <div class="chart-grid">
       <div class="chart-box">
-        <h3>Kalium per dag (mg)</h3>
-        <canvas id="chartKalium" class="daily-chart" width="440" height="210"></canvas>
+        <h3>Totaal Kalium per dag (mg)</h3>
+        <canvas id="chartKalium" class="daily-chart" width="440" height="215"></canvas>
       </div>
       <div class="chart-box">
-        <h3>Fosfaat per dag (mg)</h3>
-        <canvas id="chartFosfaat" class="daily-chart" width="440" height="210"></canvas>
+        <h3>Totaal Fosfaat per dag (mg)</h3>
+        <canvas id="chartFosfaat" class="daily-chart" width="440" height="215"></canvas>
       </div>
       <div class="chart-box">
-        <h3>Natrium per dag (mg)</h3>
-        <canvas id="chartNatrium" class="daily-chart" width="440" height="210"></canvas>
+        <h3>Totaal Natrium per dag (mg)</h3>
+        <canvas id="chartNatrium" class="daily-chart" width="440" height="215"></canvas>
       </div>
       <div class="chart-box">
-        <h3>Eiwitten per dag (g)</h3>
-        <canvas id="chartEiwitten" class="daily-chart" width="440" height="210"></canvas>
+        <h3>Totaal Eiwitten per dag (g)</h3>
+        <canvas id="chartEiwitten" class="daily-chart" width="440" height="215"></canvas>
       </div>
     </div>
   </div>
@@ -284,6 +284,7 @@
 
   let basePer100 = { kalium: 0, fosfaat: 0, natrium: 0, eiwitten: 0 };
   let entriesCache = [];
+  let dailyTotalsCache = [];
   let editingRowNumber = null;
 
   window.addEventListener("DOMContentLoaded", () => {
@@ -569,44 +570,53 @@
       item.natrium += Number(e.natrium) || 0;
       item.eiwitten += Number(e.eiwitten) || 0;
     }
-    return Array.from(map.values()).sort((a, b) => a.datum.localeCompare(b.datum));
+    return Array.from(map.values())
+      .sort((a, b) => a.datum.localeCompare(b.datum))
+      .map(t => ({
+        datum: t.datum,
+        count: t.count,
+        kalium: Math.round(t.kalium),
+        fosfaat: Math.round(t.fosfaat),
+        natrium: Math.round(t.natrium),
+        eiwitten: Number(t.eiwitten.toFixed(1))
+      }));
   }
 
   function renderDailyTotalsAndCharts() {
-    const totals = computeDailyTotals(entriesCache);
+    dailyTotalsCache = computeDailyTotals(entriesCache);
     const tbody = document.getElementById("dailyTotalsBody");
     const countEl = document.getElementById("dailyTotalsCount");
-    countEl.textContent = `${totals.length} ${totals.length === 1 ? "dag" : "dagen"}`;
+    countEl.textContent = `${dailyTotalsCache.length} ${dailyTotalsCache.length === 1 ? "dag" : "dagen"}`;
 
-    if (!totals.length) {
+    if (!dailyTotalsCache.length) {
       tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color: var(--muted);">Nog geen dagtotalen beschikbaar.</td></tr>`;
     } else {
-      tbody.innerHTML = totals.map(t => `
+      tbody.innerHTML = dailyTotalsCache.map(t => `
         <tr>
           <td><strong>${escapeHtml(t.datum)}</strong></td>
           <td class="num">${t.count}</td>
-          <td class="num">${Math.round(t.kalium)}</td>
-          <td class="num">${Math.round(t.fosfaat)}</td>
-          <td class="num">${Math.round(t.natrium)}</td>
+          <td class="num">${t.kalium}</td>
+          <td class="num">${t.fosfaat}</td>
+          <td class="num">${t.natrium}</td>
           <td class="num">${t.eiwitten.toFixed(1)}</td>
         </tr>
       `).join("");
     }
 
-    renderDailyCharts(totals);
+    renderDailyCharts(dailyTotalsCache);
   }
 
   function renderDailyCharts(totalsArg) {
-    const totals = totalsArg || computeDailyTotals(entriesCache);
+    const totals = totalsArg || (dailyTotalsCache.length ? dailyTotalsCache : computeDailyTotals(entriesCache));
     const chartType = document.getElementById("chartTypeSelect").value || "bar";
 
-    drawNutrientChart("chartKalium", totals, "kalium", "#006B5E", chartType, 0);
-    drawNutrientChart("chartFosfaat", totals, "fosfaat", "#1d4ed8", chartType, 0);
-    drawNutrientChart("chartNatrium", totals, "natrium", "#b45309", chartType, 0);
-    drawNutrientChart("chartEiwitten", totals, "eiwitten", "#0f766e", chartType, 1);
+    drawDailyTotalChart("chartKalium", totals, "kalium", "Totaal/dag", "#006B5E", chartType, 0);
+    drawDailyTotalChart("chartFosfaat", totals, "fosfaat", "Totaal/dag", "#1d4ed8", chartType, 0);
+    drawDailyTotalChart("chartNatrium", totals, "natrium", "Totaal/dag", "#b45309", chartType, 0);
+    drawDailyTotalChart("chartEiwitten", totals, "eiwitten", "Totaal/dag", "#0f766e", chartType, 1);
   }
 
-  function drawNutrientChart(canvasId, totals, field, color, chartType, decimals) {
+  function drawDailyTotalChart(canvasId, dailyTotals, field, seriesLabel, color, chartType, decimals) {
     const canvas = document.getElementById(canvasId);
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
@@ -615,12 +625,18 @@
 
     ctx.clearRect(0, 0, w, h);
 
-    const padLeft = 46;
+    const padLeft = 48;
     const padRight = 16;
-    const padTop = 18;
+    const padTop = 24;
     const padBottom = 38;
     const plotW = w - padLeft - padRight;
     const plotH = h - padTop - padBottom;
+
+    // Legenda / label rechtsboven: totalen per dag
+    ctx.fillStyle = color;
+    ctx.font = "bold 11px sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillText(seriesLabel, w - padRight, 13);
 
     // Assen
     ctx.strokeStyle = "#cbd5e1";
@@ -631,15 +647,15 @@
     ctx.lineTo(padLeft + plotW, padTop + plotH);
     ctx.stroke();
 
-    if (!totals.length) {
+    if (!dailyTotals.length) {
       ctx.fillStyle = "#64748b";
       ctx.font = "12px sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText("Geen data voor grafiek", padLeft + plotW / 2, padTop + plotH / 2);
+      ctx.fillText("Geen dagtotalen voor grafiek", padLeft + plotW / 2, padTop + plotH / 2);
       return;
     }
 
-    const values = totals.map(t => Number(t[field]) || 0);
+    const values = dailyTotals.map(t => Number(t[field]) || 0);
     const maxVal = Math.max(...values, 1);
 
     // Horizontale hulplijnen + Y-labels
@@ -658,12 +674,12 @@
       ctx.fillText(decimals > 0 ? val.toFixed(decimals) : Math.round(val), padLeft - 6, y + 4);
     }
 
-    const stepX = plotW / totals.length;
-    const pts = totals.map((t, idx) => {
-      const v = Number(t[field]) || 0;
+    const stepX = plotW / dailyTotals.length;
+    const pts = dailyTotals.map((t, idx) => {
+      const totalVal = Number(t[field]) || 0;
       const x = padLeft + idx * stepX + stepX / 2;
-      const y = padTop + plotH - (v / maxVal) * plotH;
-      return { x, y, v, label: t.datum.slice(5) };
+      const y = padTop + plotH - (totalVal / maxVal) * plotH;
+      return { x, y, totalVal, label: t.datum.slice(5) };
     });
 
     if (chartType === "line") {
@@ -683,9 +699,9 @@
         ctx.fill();
 
         ctx.fillStyle = "#1e293b";
-        ctx.font = "10px sans-serif";
+        ctx.font = "bold 10px sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText(decimals > 0 ? p.v.toFixed(decimals) : Math.round(p.v), p.x, p.y - 7);
+        ctx.fillText(decimals > 0 ? p.totalVal.toFixed(decimals) : Math.round(p.totalVal), p.x, p.y - 7);
       });
     } else {
       const barW = Math.min(34, Math.max(10, stepX * 0.58));
@@ -695,9 +711,9 @@
         ctx.fillRect(p.x - barW / 2, p.y, barW, barH);
 
         ctx.fillStyle = "#1e293b";
-        ctx.font = "10px sans-serif";
+        ctx.font = "bold 10px sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText(decimals > 0 ? p.v.toFixed(decimals) : Math.round(p.v), p.x, p.y - 4);
+        ctx.fillText(decimals > 0 ? p.totalVal.toFixed(decimals) : Math.round(p.totalVal), p.x, p.y - 4);
       });
     }
 
